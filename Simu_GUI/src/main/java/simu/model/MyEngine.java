@@ -12,7 +12,33 @@ import simu.framework.Event;
 // Main engine for the hospital patient flow simulation
 public class MyEngine extends Engine {
 
+	// Stores the patient arrival process
 	private ArrivalProcess arrivalProcess;
+
+	// ----------------------------------------
+	// Hospital statistics
+	// ----------------------------------------
+
+	// Stores the total number of patients who have arrived
+	private int totalArrivals = 0;
+
+	// Stores the total number of emergency patients
+	private int emergencyPatients = 0;
+
+	// Stores the total number of non-emergency patients
+	private int nonEmergencyPatients = 0;
+
+	// Stores the total number of patients who completed treatment
+	private int completedPatients = 0;
+
+	// Stores the number of emergency patients who completed treatment
+	private int emergencyCompletedPatients = 0;
+
+	// Stores the number of non-emergency patients who completed treatment
+	private int nonEmergencyCompletedPatients = 0;
+
+	// Stores the total time spent in the hospital by completed patients
+	private double totalTimeInHospital = 0;
 
 
 	// Constructor
@@ -85,6 +111,16 @@ public class MyEngine extends Engine {
 				emergency = Math.random() < 0.20;
 
 				patient = new Customer(emergency);
+
+				// Update total arrival statistics
+				totalArrivals++;
+
+				// Update patient type statistics
+				if (emergency) {
+					emergencyPatients++;
+				} else {
+					nonEmergencyPatients++;
+				}
 
 				// Print the patient's type
 				System.out.println(
@@ -159,6 +195,17 @@ public class MyEngine extends Engine {
 				// Report the patient's results
 				patient.reportResults();
 
+				// Update the total completed patient count
+				completedPatients++;
+
+				// Update the emergency completion count
+				emergencyCompletedPatients++;
+
+				// Add the patient's total time in the hospital
+				totalTimeInHospital +=
+						patient.getRemovalTime()
+								- patient.getArrivalTime();
+
 				break;
 
 
@@ -175,6 +222,17 @@ public class MyEngine extends Engine {
 				// Report the patient's results
 				patient.reportResults();
 
+				// Update the total completed patient count
+				completedPatients++;
+
+				// Update the non-emergency completion count
+				nonEmergencyCompletedPatients++;
+
+				// Add the patient's total time in the hospital
+				totalTimeInHospital +=
+						patient.getRemovalTime()
+								- patient.getArrivalTime();
+
 				break;
 		}
 	}
@@ -188,15 +246,12 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Collects the current status of all four service points
+	// Collects the current hospital status and statistics
 	private void updateHospitalStatus() {
 
 		int[] queueSizes = new int[4];
-
 		int[] waitingCounts = new int[4];
-
 		int[] currentPatientIds = new int[4];
-
 
 		// Read the status of each service point
 		for (int i = 0; i < 4; i++) {
@@ -213,25 +268,37 @@ public class MyEngine extends Engine {
 
 			// Use 0 when no patient is currently being served
 			if (currentPatient == null) {
-
 				currentPatientIds[i] = 0;
-
 			} else {
-
 				currentPatientIds[i] = currentPatient.getId();
 			}
 		}
 
 
-		// Create a snapshot of the hospital status
+		// Calculate the average time of completed patients
+		double averageTime = 0;
+
+		if (completedPatients > 0) {
+			averageTime = totalTimeInHospital / completedPatients;
+		}
+
+
+		// Create a snapshot of the hospital status and statistics
 		HospitalStatus status = new HospitalStatus(
 				queueSizes,
 				waitingCounts,
-				currentPatientIds
+				currentPatientIds,
+				totalArrivals,
+				emergencyPatients,
+				nonEmergencyPatients,
+				completedPatients,
+				emergencyCompletedPatients,
+				nonEmergencyCompletedPatients,
+				averageTime
 		);
 
 
-		// Send the latest hospital status to the Controller
+		// Send the latest status to the Controller
 		controller.updateHospitalDisplay(status);
 	}
 
