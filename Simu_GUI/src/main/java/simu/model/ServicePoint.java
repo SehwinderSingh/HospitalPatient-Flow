@@ -1,3 +1,4 @@
+
 package simu.model;
 
 import eduni.distributions.ContinuousGenerator;
@@ -7,43 +8,93 @@ import simu.framework.EventList;
 
 import java.util.LinkedList;
 
-// TODO:
-// Service Point functionalities & calculations (+ variables needed) and reporting to be implemented
 public class ServicePoint {
-	private LinkedList<Customer> jono = new LinkedList<Customer>(); // Data Structure used
+
+	// Stores patients in FIFO order
+	private LinkedList<Customer> jono = new LinkedList<>();
+
+	// Generates service times
 	private ContinuousGenerator generator;
+
+	// Stores scheduled simulation events
 	private EventList eventList;
+
+	// Defines the event type scheduled when service is completed
 	private EventType eventTypeScheduled;
-	//Queuestrategy strategy; // option: ordering of the customer
+
+	// Indicates whether this service point is serving a patient
 	private boolean reserved = false;
 
-	public ServicePoint(ContinuousGenerator generator, EventList tapahtumalista, EventType tyyppi){
-		this.eventList = tapahtumalista;
+	public ServicePoint(
+			ContinuousGenerator generator,
+			EventList eventList,
+			EventType eventType) {
+
+		this.eventList = eventList;
 		this.generator = generator;
-		this.eventTypeScheduled = tyyppi;
-				
+		this.eventTypeScheduled = eventType;
 	}
 
-	public void addQueue(Customer a){   // First customer at the queue is always on the service
-		jono.add(a);
+	// Adds a patient to the end of the queue
+	public void addQueue(Customer patient) {
+		jono.add(patient);
 	}
 
-	public Customer removeQueue(){		// Remove serviced customer
+	// Removes the patient whose service has been completed
+	public Customer removeQueue() {
+
 		reserved = false;
+
 		return jono.poll();
 	}
 
-	public void beginService() {  		// Begins a new service, customer is on the queue during the service
+	// Starts serving the first patient in the queue
+	public void beginService() {
+
 		reserved = true;
+
+		// Generate a random service time
 		double serviceTime = generator.sample();
-		eventList.add(new Event(eventTypeScheduled, Clock.getInstance().getTime()+serviceTime));
+
+		// Schedule the service completion event
+		eventList.add(new Event(
+				eventTypeScheduled,
+				Clock.getInstance().getTime() + serviceTime
+		));
 	}
 
-	public boolean isReserved(){
+	// Checks whether the service point is currently busy
+	public boolean isReserved() {
 		return reserved;
 	}
 
-	public boolean isOnQueue(){
-		return jono.size() != 0;
+	// Checks whether the queue contains any patients
+	public boolean isOnQueue() {
+		return !jono.isEmpty();
+	}
+
+	// Returns the total number of patients in the queue
+	public int getQueueSize() {
+		return jono.size();
+	}
+
+	// Returns the number of patients waiting for service
+	public int getWaitingCount() {
+
+		if (reserved) {
+			return jono.size() - 1;
+		}
+
+		return jono.size();
+	}
+
+	// Returns the patient currently receiving service
+	public Customer getCurrentCustomer() {
+
+		if (reserved) {
+			return jono.peek();
+		}
+
+		return null;
 	}
 }
