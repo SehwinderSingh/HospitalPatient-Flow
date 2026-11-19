@@ -1,151 +1,391 @@
+
 package view;
 
 import java.text.DecimalFormat;
+
 import controller.*;
 import javafx.application.Application;
 import javafx.application.Platform;
-import javafx.event.ActionEvent;
-import javafx.event.EventHandler;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.stage.Stage;
-import javafx.stage.WindowEvent;
-import simu.framework.Trace;
-import simu.framework.Trace.Level;
-import javafx.scene.*;
+import javafx.scene.Scene;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.text.*;
+import javafx.scene.text.Font;
+import javafx.scene.text.FontWeight;
 
-import java.text.DecimalFormat;
+import simu.framework.Trace;
+import simu.framework.Trace.Level;
+import simu.model.HospitalStatus;
 
 public class SimulatorGUI extends Application implements ISimulatorUI {
 
-	// Controller object (UI needs)
+	// Controller object used by the View to communicate with the Model
 	private IControllerVtoM controller;
 
-	// UI Components:
+	// Input fields and result labels
 	private TextField time;
 	private TextField delay;
 	private Label results;
+
+	// Labels for simulation controls
 	private Label timeLabel;
 	private Label delayLabel;
 	private Label resultLabel;
-	
+
+	// Simulation control buttons
 	private Button startButton;
 	private Button slowButton;
 	private Button speedUpButton;
 
+	// Original visualisation area
 	private IVisualisation display;
 
+	// Labels for the four hospital service points
+	private Label[] servicePointStatus = new Label[4];
 
+	// Labels for the two waiting areas
+	private Label emergencyWaitingStatus;
+	private Label nonEmergencyWaitingStatus;
+
+
+	// Initializes the application and creates the Controller
 	@Override
 	public void init() {
 		Trace.setTraceLevel(Level.INFO);
 		controller = new Controller(this);
 	}
 
+
+	// Creates and displays the main application window
 	@Override
 	public void start(Stage primaryStage) {
-		// UI creation
+
 		try {
+
+			// Defines what happens when the window is closed
 			primaryStage.setOnCloseRequest(t -> {
-                Platform.exit();
-                System.exit(0);
-            });
+				Platform.exit();
+				System.exit(0);
+			});
 
-			primaryStage.setTitle("Simulator");
+			primaryStage.setTitle("Hospital Patient Flow Simulation");
 
-			startButton = new Button();
-			startButton.setText("Start simulation");
+
+			// ----------------------------------------
+			// 1. Create simulation control buttons
+			// ----------------------------------------
+
+			startButton = new Button("Start simulation");
+
 			startButton.setOnAction(event -> {
-                controller.startSimulation();
-                startButton.setDisable(true);
-            });
+				controller.startSimulation();
+				startButton.setDisable(true);
+			});
 
-			slowButton = new Button();
-			slowButton.setText("Slow down");
+			slowButton = new Button("Slow down");
 			slowButton.setOnAction(e -> controller.decreaseSpeed());
 
-			speedUpButton = new Button();
-			speedUpButton.setText("Speed up");
+			speedUpButton = new Button("Speed up");
 			speedUpButton.setOnAction(e -> controller.increaseSpeed());
+
+
+			// ----------------------------------------
+			// 2. Create simulation input fields
+			// ----------------------------------------
 
 			timeLabel = new Label("Simulation time:");
 			timeLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        time = new TextField("Give time");
-	        time.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        time.setPrefWidth(150);
 
-	        delayLabel = new Label("Delay:");
+			time = new TextField("Give time");
+			time.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			time.setPrefWidth(150);
+
+
+			delayLabel = new Label("Delay:");
 			delayLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay = new TextField("Give delay");
-	        delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        delay.setPrefWidth(150);
-	                	        
-	        resultLabel = new Label("Total time:");
+
+			delay = new TextField("Give delay");
+			delay.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			delay.setPrefWidth(150);
+
+
+			// ----------------------------------------
+			// 3. Create simulation result display
+			// ----------------------------------------
+
+			resultLabel = new Label("Total time:");
 			resultLabel.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        results = new Label();
-	        results.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
-	        results.setPrefWidth(150);
 
-	        HBox hBox = new HBox();
-	        hBox.setPadding(new Insets(15, 12, 15, 12)); // margins up, right, bottom, left
-	        hBox.setSpacing(10);   // node distance 10 pixel
-	        
-	        GridPane grid = new GridPane();
-	        grid.setAlignment(Pos.CENTER);
-	        grid.setVgap(10);
-	        grid.setHgap(5);
+			results = new Label();
+			results.setFont(Font.font("Tahoma", FontWeight.NORMAL, 20));
+			results.setPrefWidth(150);
 
-	        grid.add(timeLabel, 0, 0);   // column, row
-	        grid.add(time, 1, 0);
-	        grid.add(delayLabel, 0, 1);
-	        grid.add(delay, 1, 1);
-	        grid.add(resultLabel, 0, 2);
-	        grid.add(results, 1, 2);
-	        grid.add(startButton,0, 3);
-	        grid.add(speedUpButton, 0, 4);
-	        grid.add(slowButton, 1, 4);
-	        
-	        display = new Visualisation2(400,200);
-			//display = new Visualisation2(400,200);
 
-	        // Fill the box:
-	        hBox.getChildren().addAll(grid, (Canvas) display);
-	        
-	        Scene scene = new Scene(hBox);
-	        primaryStage.setScene(scene);
-	        primaryStage.show();
-		} catch(Exception e) {
+			// ----------------------------------------
+			// 4. Arrange simulation controls in GridPane
+			// ----------------------------------------
+
+			GridPane grid = new GridPane();
+
+			grid.setAlignment(Pos.CENTER);
+			grid.setVgap(10);
+			grid.setHgap(5);
+
+			// Add input fields and labels
+			grid.add(timeLabel, 0, 0);
+			grid.add(time, 1, 0);
+
+			grid.add(delayLabel, 0, 1);
+			grid.add(delay, 1, 1);
+
+			// Add simulation result
+			grid.add(resultLabel, 0, 2);
+			grid.add(results, 1, 2);
+
+			// Add control buttons
+			grid.add(startButton, 0, 3);
+			grid.add(speedUpButton, 0, 4);
+			grid.add(slowButton, 1, 4);
+
+
+			// ----------------------------------------
+			// 5. Create the original visualisation area
+			// ----------------------------------------
+
+			display = new Visualisation2(400, 200);
+
+
+			// ----------------------------------------
+			// 6. Create the hospital status panel
+			// ----------------------------------------
+
+			VBox hospitalPanel = new VBox(15);
+
+			hospitalPanel.setPadding(new Insets(15));
+			hospitalPanel.setAlignment(Pos.TOP_LEFT);
+
+			// Hospital panel title
+			Label hospitalTitle = new Label("Hospital Status");
+
+			hospitalTitle.setFont(
+					Font.font("Tahoma", FontWeight.BOLD, 20)
+			);
+
+
+			// Names of the four service points
+			String[] servicePointNames = {
+					"1. Registration",
+					"2. Triage",
+					"3. Emergency Treatment",
+					"4. Non-emergency Treatment"
+			};
+
+
+			// Container for all four service points
+
+			VBox servicePointsPanel = new VBox(10);
+			servicePointsPanel.setPrefWidth(300);
+
+
+			// Create a separate display box for each service point
+			for (int i = 0; i < 4; i++) {
+
+				Label title = new Label(servicePointNames[i]);
+
+				title.setFont(
+						Font.font("Tahoma", FontWeight.BOLD, 14)
+				);
+
+				// Initial status before the simulation starts
+				servicePointStatus[i] = new Label(
+						"In queue: 0 | Waiting: 0 | Serving: None"
+				);
+
+// Allow status text to wrap onto multiple lines
+				servicePointStatus[i].setWrapText(true);
+				servicePointStatus[i].setMinWidth(260);
+				servicePointStatus[i].setPrefWidth(280);
+
+				// Create a box for the service point
+				VBox servicePointBox = new VBox(
+						5,
+						title,
+						servicePointStatus[i]
+				);
+
+				servicePointBox.setPadding(new Insets(8));
+
+				servicePointBox.setStyle(
+						"-fx-border-color: gray; " +
+								"-fx-border-radius: 5;"
+				);
+
+				servicePointsPanel.getChildren().add(servicePointBox);
+			}
+
+
+			// ----------------------------------------
+			// 7. Create the two waiting areas
+			// ----------------------------------------
+
+			Label waitingTitle = new Label("Waiting Areas");
+
+			waitingTitle.setFont(
+					Font.font("Tahoma", FontWeight.BOLD, 16)
+			);
+
+			emergencyWaitingStatus = new Label(
+					"Emergency Waiting Area: 0"
+			);
+
+			nonEmergencyWaitingStatus = new Label(
+					"Non-emergency Waiting Area: 0"
+			);
+
+			// Arrange the waiting area labels vertically
+			VBox waitingPanel = new VBox(
+					8,
+					waitingTitle,
+					emergencyWaitingStatus,
+					nonEmergencyWaitingStatus
+			);
+
+
+			// Add service points and waiting areas to the hospital panel
+			hospitalPanel.getChildren().addAll(
+					hospitalTitle,
+					servicePointsPanel,
+					waitingPanel
+			);
+
+
+			// ----------------------------------------
+			// 8. Create the main horizontal layout
+			// ----------------------------------------
+
+			HBox hBox = new HBox();
+
+			hBox.setPadding(new Insets(15, 12, 15, 12));
+			hBox.setSpacing(15);
+			hBox.setAlignment(Pos.TOP_LEFT);
+
+			// Add simulation controls, original visualisation,
+			// and hospital status panel to the main window
+			hBox.getChildren().addAll(
+					grid,
+					(Canvas) display,
+					hospitalPanel
+			);
+
+
+			// ----------------------------------------
+			// 9. Create and display the application window
+			// ----------------------------------------
+
+			Scene scene = new Scene(hBox);
+
+			primaryStage.setScene(scene);
+			primaryStage.show();
+
+		} catch (Exception e) {
 			e.printStackTrace();
 		}
 	}
 
-	/* UI interface methods (controller calls) */
+
+	// ----------------------------------------
+	// ISimulatorUI interface methods
+	// ----------------------------------------
+
+
+	// Returns the simulation time entered by the user
 	@Override
-	public double getTime(){
+	public double getTime() {
 		return Double.parseDouble(time.getText());
 	}
 
+
+	// Returns the delay entered by the user
 	@Override
-	public long getDelay(){
+	public long getDelay() {
 		return Long.parseLong(delay.getText());
 	}
 
+
+	// Displays the final simulation time
 	@Override
 	public void setEndingTime(double time) {
-		 DecimalFormat formatter = new DecimalFormat("#0.00");
-		 this.results.setText(formatter.format(time));
+
+		DecimalFormat formatter = new DecimalFormat("#0.00");
+
+		this.results.setText(formatter.format(time));
 	}
 
+
+	// Returns the original visualisation component
 	@Override
 	public IVisualisation getVisualisation() {
-		 return display;
+		return display;
 	}
 
-	/* JavaFX-application (UI) start-up */
+
+	// ----------------------------------------
+	// Hospital status update method
+	// ----------------------------------------
+
+	// Updates the hospital status displayed in the GUI
+	@Override
+	public void updateHospitalDisplay(HospitalStatus status) {
+
+		// Get the latest queue information from the Model
+		int[] queueSizes = status.getQueueSizes();
+
+		int[] waitingCounts = status.getWaitingCounts();
+
+		int[] currentPatientIds = status.getCurrentPatientIds();
+
+
+		// Update the four service points
+		for (int i = 0; i < 4; i++) {
+
+			// Check whether a patient is currently being served
+			String servingPatient;
+
+			if (currentPatientIds[i] == 0) {
+				servingPatient = "None";
+			} else {
+				servingPatient = "Patient #" + currentPatientIds[i];
+			}
+
+			// Display queue size, waiting count and current patient
+			servicePointStatus[i].setText(
+					"In queue: " + queueSizes[i]
+							+ " | Waiting: " + waitingCounts[i]
+							+ " | Serving: " + servingPatient
+			);
+		}
+
+
+		// Update the emergency waiting area
+		emergencyWaitingStatus.setText(
+				"Emergency Waiting Area: " + waitingCounts[2]
+		);
+
+
+		// Update the non-emergency waiting area
+		nonEmergencyWaitingStatus.setText(
+				"Non-emergency Waiting Area: " + waitingCounts[3]
+		);
+	}
+
+
+	// ----------------------------------------
+	// JavaFX application entry point
+	// ----------------------------------------
+
 	public static void main(String[] args) {
 		launch(args);
 	}

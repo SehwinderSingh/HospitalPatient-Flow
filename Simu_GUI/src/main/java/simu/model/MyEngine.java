@@ -9,11 +9,15 @@ import simu.framework.Clock;
 import simu.framework.Engine;
 import simu.framework.Event;
 
+// Main engine for the hospital patient flow simulation
 public class MyEngine extends Engine {
 
 	private ArrivalProcess arrivalProcess;
 
+
+	// Constructor
 	public MyEngine(IControllerMtoV controller) {
+
 		super(controller);
 
 		// Create four service points for the hospital
@@ -21,25 +25,42 @@ public class MyEngine extends Engine {
 
 		// Service Point 1: Registration
 		servicePoints[0] = new ServicePoint(
-				new Normal(10, 6), eventList, EventType.DEP1);
+				new Normal(10, 6),
+				eventList,
+				EventType.DEP1
+		);
 
 		// Service Point 2: Triage
 		servicePoints[1] = new ServicePoint(
-				new Normal(10, 10), eventList, EventType.DEP2);
+				new Normal(10, 10),
+				eventList,
+				EventType.DEP2
+		);
 
 		// Service Point 3: Emergency Treatment
 		servicePoints[2] = new ServicePoint(
-				new Normal(15, 5), eventList, EventType.DEP3);
+				new Normal(15, 5),
+				eventList,
+				EventType.DEP3
+		);
 
 		// Service Point 4: Non-emergency Treatment
 		servicePoints[3] = new ServicePoint(
-				new Normal(5, 3), eventList, EventType.DEP4);
+				new Normal(5, 3),
+				eventList,
+				EventType.DEP4
+		);
 
 		// Create the patient arrival process
 		arrivalProcess = new ArrivalProcess(
-				new Negexp(15, 5), eventList, EventType.ARR1);
+				new Negexp(15, 5),
+				eventList,
+				EventType.ARR1
+		);
 	}
 
+
+	// Initializes the simulation
 	@Override
 	protected void initialization() {
 
@@ -47,13 +68,14 @@ public class MyEngine extends Engine {
 		arrivalProcess.generateNext();
 	}
 
+
+	// Processes simulation events
 	@Override
 	protected void runEvent(Event t) {
 
 		Customer patient;
 		boolean emergency;
 
-		// Handle the event according to its type
 		switch ((EventType) t.getType()) {
 
 			case ARR1:
@@ -62,13 +84,13 @@ public class MyEngine extends Engine {
 				// 20% emergency patients and 80% non-emergency patients
 				emergency = Math.random() < 0.20;
 
-				// Create a new patient
 				patient = new Customer(emergency);
 
 				// Print the patient's type
 				System.out.println(
 						"Patient " + patient.getId()
-								+ (emergency ? " is an EMERGENCY patient"
+								+ (emergency
+								? " is an EMERGENCY patient"
 								: " is a NON-EMERGENCY patient")
 				);
 
@@ -78,20 +100,22 @@ public class MyEngine extends Engine {
 				// Schedule the next patient arrival
 				arrivalProcess.generateNext();
 
-				// Notify the GUI about the new patient
+				// Update the original customer visualisation
 				controller.visualiseCustomer();
 
 				break;
+
 
 			case DEP1:
 
 				// Registration is completed
 				patient = servicePoints[0].removeQueue();
 
-				// Send the patient to the triage queue
+				// Move the patient to the triage queue
 				servicePoints[1].addQueue(patient);
 
 				break;
+
 
 			case DEP2:
 
@@ -121,18 +145,22 @@ public class MyEngine extends Engine {
 
 				break;
 
+
 			case DEP3:
 
 				// Emergency treatment is completed
 				patient = servicePoints[2].removeQueue();
 
 				// Record the patient's departure time
-				patient.setRemovalTime(Clock.getInstance().getTime());
+				patient.setRemovalTime(
+						Clock.getInstance().getTime()
+				);
 
 				// Report the patient's results
 				patient.reportResults();
 
 				break;
+
 
 			case DEP4:
 
@@ -140,7 +168,9 @@ public class MyEngine extends Engine {
 				patient = servicePoints[3].removeQueue();
 
 				// Record the patient's departure time
-				patient.setRemovalTime(Clock.getInstance().getTime());
+				patient.setRemovalTime(
+						Clock.getInstance().getTime()
+				);
 
 				// Report the patient's results
 				patient.reportResults();
@@ -149,10 +179,69 @@ public class MyEngine extends Engine {
 		}
 	}
 
+
+	// Updates the hospital display after service points have been checked
+	@Override
+	protected void afterServicePoints() {
+
+		updateHospitalStatus();
+	}
+
+
+	// Collects the current status of all four service points
+	private void updateHospitalStatus() {
+
+		int[] queueSizes = new int[4];
+
+		int[] waitingCounts = new int[4];
+
+		int[] currentPatientIds = new int[4];
+
+
+		// Read the status of each service point
+		for (int i = 0; i < 4; i++) {
+
+			// Get the total number of patients in the queue
+			queueSizes[i] = servicePoints[i].getQueueSize();
+
+			// Get the number of patients waiting for service
+			waitingCounts[i] = servicePoints[i].getWaitingCount();
+
+			// Get the patient currently receiving service
+			Customer currentPatient =
+					servicePoints[i].getCurrentCustomer();
+
+			// Use 0 when no patient is currently being served
+			if (currentPatient == null) {
+
+				currentPatientIds[i] = 0;
+
+			} else {
+
+				currentPatientIds[i] = currentPatient.getId();
+			}
+		}
+
+
+		// Create a snapshot of the hospital status
+		HospitalStatus status = new HospitalStatus(
+				queueSizes,
+				waitingCounts,
+				currentPatientIds
+		);
+
+
+		// Send the latest hospital status to the Controller
+		controller.updateHospitalDisplay(status);
+	}
+
+
+	// Displays the final simulation time
 	@Override
 	protected void results() {
 
-		// Send the simulation ending time to the GUI
-		controller.showEndTime(Clock.getInstance().getTime());
+		controller.showEndTime(
+				Clock.getInstance().getTime()
+		);
 	}
 }

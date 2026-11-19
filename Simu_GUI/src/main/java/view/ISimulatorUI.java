@@ -1,13 +1,22 @@
+
 package view;
 
+import simu.model.HospitalStatus;
+
+// Defines methods that the Controller can use to communicate with the UI
 public interface ISimulatorUI {
-	// The Controller needs input which is passed to the Engine
+
+	// Gets simulation settings from the View
 	public double getTime();
+
 	public long getDelay();
-	
-	// Controller gives Engine produced results to the UI
+
+	// Displays simulation results
 	public void setEndingTime(double time);
-	
-	// Controller requires
+
+	// Gets the visualisation component
 	public IVisualisation getVisualisation();
+
+	// Updates the hospital service point information
+	public void updateHospitalDisplay(HospitalStatus status);
 }
