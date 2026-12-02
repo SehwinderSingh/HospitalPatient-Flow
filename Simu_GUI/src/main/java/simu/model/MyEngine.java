@@ -46,6 +46,9 @@ public class MyEngine extends Engine {
 
 		super(controller);
 
+		// Every new simulation starts from time 0
+		Clock.getInstance().setTime(0);
+
 		// Create four service points for the hospital
 		servicePoints = new ServicePoint[4];
 

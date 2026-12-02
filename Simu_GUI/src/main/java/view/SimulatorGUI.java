@@ -45,6 +45,9 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	// Original visualisation area
 	private IVisualisation display;
 
+	// Drawing of the hospital (the same object as display)
+	private HospitalVisualisation hospitalVisualisation;
+
 	// Hospital service point labels
 	private Label[] servicePointStatus = new Label[4];
 
@@ -183,10 +186,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			grid.add(slowButton, 1, 4);
 
 			// ----------------------------------------
-			// 5. Create the original visualisation area
+			// 5. Create the hospital visualisation area
 			// ----------------------------------------
 
-			display = new Visualisation2(400, 200);
+			hospitalVisualisation = new HospitalVisualisation(540, 400);
+			display = hospitalVisualisation;
 
 			// ----------------------------------------
 			// 6. Create the hospital status panel
@@ -364,7 +368,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hBox.setSpacing(15);
 			hBox.setAlignment(Pos.TOP_LEFT);
 
-			// Add simulation controls, original visualisation,
+			// Add simulation controls, hospital visualisation,
 			// and hospital status panel to the main window
 			hBox.getChildren().addAll(
 					grid,
@@ -414,9 +418,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		DecimalFormat formatter = new DecimalFormat("#0.00");
 
 		this.results.setText(formatter.format(time));
+
+		// Simulation has ended, a new one can be started
+		startButton.setDisable(false);
 	}
 
-	// Returns the original visualisation component
+	// Returns the visualisation component
 	@Override
 	public IVisualisation getVisualisation() {
 
@@ -437,6 +444,9 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		int[] waitingCounts = status.getWaitingCounts();
 
 		int[] currentPatientIds = status.getCurrentPatientIds();
+
+		// Update the hospital drawing
+		hospitalVisualisation.drawHospital(status);
 
 		// Update the four service points
 		for (int i = 0; i < 4; i++) {

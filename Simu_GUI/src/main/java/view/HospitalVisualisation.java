@@ -1,0 +1,139 @@
+package view;
+
+import javafx.scene.canvas.Canvas;
+import javafx.scene.canvas.GraphicsContext;
+import javafx.scene.paint.Color;
+import javafx.scene.text.Font;
+import simu.model.HospitalStatus;
+
+// Draws the hospital: four service points, their queues and the patient routes
+public class HospitalVisualisation extends Canvas implements IVisualisation {
+
+    private GraphicsContext gc;
+
+    // Names of the service points (same order as in MyEngine)
+    private static final String[] NAMES = {
+            "Registration", "Triage", "Emergency", "Non-emergency"
+    };
+
+    // Centre point of each service point circle
+    private static final int[] X = {110, 260, 430, 430};
+    private static final int[] Y = {200, 200, 100, 300};
+
+    private static final int RADIUS = 28;
+    private static final int MAX_SQUARES = 6;	// how many waiting patients are drawn
+
+    public HospitalVisualisation(int w, int h) {
+        super(w, h);
+        gc = this.getGraphicsContext2D();
+        clearDisplay();
+    }
+
+    // Draws the empty hospital
+    @Override
+    public void clearDisplay() {
+        drawBackground();
+        for (int i = 0; i < 4; i++) {
+            drawServicePoint(i, 0, 0);
+        }
+    }
+
+    // Shows a new patient arriving (a red dot at the entrance)
+    @Override
+    public void newCustomer() {
+        gc.setFill(Color.RED);
+        gc.fillOval(15, Y[0] - 6, 12, 12);
+    }
+
+    // Draws the latest state of the hospital
+    public void drawHospital(HospitalStatus status) {
+        int[] waiting = status.getWaitingCounts();
+        int[] serving = status.getCurrentPatientIds();
+
+        drawBackground();
+
+        for (int i = 0; i < 4; i++) {
+            drawServicePoint(i, waiting[i], serving[i]);
+        }
+
+        // numbers at the top of the drawing
+        gc.setFill(Color.BLACK);
+        gc.setFont(new Font(13));
+        gc.fillText("Arrived: " + status.getTotalArrivals()
+                + "   Completed: " + status.getCompletedPatients()
+                + "   In hospital: " + status.getPatientsStillInHospital(), 10, 20);
+    }
+
+    // Background, arrows and texts that do not change
+    private void drawBackground() {
+        gc.setFill(Color.WHITE);
+        gc.fillRect(0, 0, getWidth(), getHeight());
+
+        gc.setStroke(Color.GRAY);
+        gc.setLineWidth(2);
+
+        // arrival -> registration -> triage
+        gc.strokeLine(10, Y[0], X[0] - RADIUS, Y[0]);
+        gc.strokeLine(X[0] + RADIUS, Y[0], X[1] - RADIUS, Y[1]);
+
+        // triage -> emergency and triage -> non-emergency
+        gc.strokeLine(X[1] + RADIUS, Y[1], X[2] - RADIUS - 80, Y[2]);
+        gc.strokeLine(X[2] - RADIUS - 80, Y[2], X[2] - RADIUS, Y[2]);
+        gc.strokeLine(X[1] + RADIUS, Y[1], X[3] - RADIUS - 80, Y[3]);
+        gc.strokeLine(X[3] - RADIUS - 80, Y[3], X[3] - RADIUS, Y[3]);
+
+        // treatment -> exit
+        gc.strokeLine(X[2] + RADIUS, Y[2], getWidth() - 10, Y[2]);
+        gc.strokeLine(X[3] + RADIUS, Y[3], getWidth() - 10, Y[3]);
+
+        gc.setFill(Color.BLACK);
+        gc.setFont(new Font(12));
+        gc.fillText("Arrival", 10, Y[0] - 12);
+        gc.fillText("Exit", getWidth() - 35, Y[2] - 8);
+        gc.fillText("Exit", getWidth() - 35, Y[3] - 8);
+    }
+
+    // Draws one service point: circle, patient in service and waiting patients
+    private void drawServicePoint(int i, int waiting, int patientId) {
+
+        // green = serving a patient, grey = free
+        if (patientId != 0) {
+            gc.setFill(Color.LIMEGREEN);
+        } else {
+            gc.setFill(Color.LIGHTGRAY);
+        }
+        gc.fillOval(X[i] - RADIUS, Y[i] - RADIUS, RADIUS * 2, RADIUS * 2);
+
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeOval(X[i] - RADIUS, Y[i] - RADIUS, RADIUS * 2, RADIUS * 2);
+
+        // number of the patient in service, inside the circle
+        gc.setFill(Color.BLACK);
+        gc.setFont(new Font(12));
+        if (patientId != 0) {
+            gc.fillText("#" + patientId, X[i] - 12, Y[i] + 4);
+        }
+
+        // waiting patients as small squares in front of the circle
+        // red = emergency queue, blue = other queues
+        if (i == 2) {
+            gc.setFill(Color.RED);
+        } else {
+            gc.setFill(Color.ROYALBLUE);
+        }
+        for (int j = 0; j < waiting && j < MAX_SQUARES; j++) {
+            gc.fillRect(X[i] - RADIUS - 14 - j * 12, Y[i] - 5, 10, 10);
+        }
+        if (waiting > MAX_SQUARES) {
+            gc.setFill(Color.BLACK);
+            gc.fillText("+" + (waiting - MAX_SQUARES),
+                    X[i] - RADIUS - 14 - MAX_SQUARES * 12 - 10, Y[i] - 10);
+        }
+
+        // name above and waiting count below
+        gc.setFill(Color.BLACK);
+        gc.fillText(NAMES[i], X[i] - RADIUS, Y[i] - RADIUS - 8);
+        gc.fillText("Waiting: " + waiting, X[i] - RADIUS, Y[i] + RADIUS + 16);
+    }
+}
