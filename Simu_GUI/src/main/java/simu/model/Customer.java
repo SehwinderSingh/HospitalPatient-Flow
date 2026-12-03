@@ -36,6 +36,12 @@ public class Customer {
 				"New patient #" + id + " arrived at " + arrivalTime);
 	}
 
+	// Starts the patient numbering again from 1 (called when a new simulation starts)
+	public static void resetCounter() {
+		i = 1;
+		sum = 0;
+	}
+
 	// Returns true if the patient is an emergency patient
 	public boolean isEmergency() {
 		return emergency;
