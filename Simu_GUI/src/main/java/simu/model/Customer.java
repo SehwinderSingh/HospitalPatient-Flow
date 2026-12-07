@@ -13,6 +13,9 @@ public class Customer {
 	// Stores whether the patient needs emergency treatment
 	private boolean emergency;
 
+	// Time when the patient joined the queue of the service point they are in now
+	private double servicePointArrivalTime;
+
 	private static int i = 1;
 	private static double sum = 0;
 
@@ -21,15 +24,15 @@ public class Customer {
 		this(false);
 	}
 
-	// Creates a patient with a specified type
+	// Creates a patient, emergency or not
 	public Customer(boolean emergency) {
 
 		id = i++;
 
-		// Record the patient's type
+		// Save the patient's type
 		this.emergency = emergency;
 
-		// Record the arrival time
+		// Save the arrival time
 		arrivalTime = Clock.getInstance().getTime();
 
 		Trace.out(Trace.Level.INFO,
@@ -40,6 +43,14 @@ public class Customer {
 	public static void resetCounter() {
 		i = 1;
 		sum = 0;
+	}
+
+	public double getServicePointArrivalTime() {
+		return servicePointArrivalTime;
+	}
+
+	public void setServicePointArrivalTime(double servicePointArrivalTime) {
+		this.servicePointArrivalTime = servicePointArrivalTime;
 	}
 
 	// Returns true if the patient is an emergency patient
@@ -68,7 +79,7 @@ public class Customer {
 		this.arrivalTime = arrivalTime;
 	}
 
-	// Reports the patient's time in the hospital
+	// Prints how long the patient was in the hospital
 	public void reportResults() {
 
 		Trace.out(Trace.Level.INFO, "\nPatient " + id + " ready!");

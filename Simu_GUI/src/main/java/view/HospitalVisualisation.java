@@ -127,8 +127,8 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         }
         if (waiting > MAX_SQUARES) {
             gc.setFill(Color.BLACK);
-            gc.fillText("+" + (waiting - MAX_SQUARES),
-                    X[i] - RADIUS - 14 - MAX_SQUARES * 12 - 10, Y[i] - 10);
+            gc.fillText("+" + (waiting - MAX_SQUARES) + " more",
+                    X[i] - RADIUS - 14 - (MAX_SQUARES - 1) * 12, Y[i] + 22);
         }
 
         // name above and waiting count below

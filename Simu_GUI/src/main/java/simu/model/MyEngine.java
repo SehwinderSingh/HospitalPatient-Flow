@@ -2,6 +2,8 @@
 package simu.model;
 
 import controller.IControllerMtoV;
+import dao.SimulationRunDao;
+import entity.SimulationRun;
 import eduni.distributions.Negexp;
 import eduni.distributions.Normal;
 import simu.framework.ArrivalProcess;
@@ -9,15 +11,13 @@ import simu.framework.Clock;
 import simu.framework.Engine;
 import simu.framework.Event;
 
-// Main engine for the hospital patient flow simulation
+// The engine of our hospital simulation
 public class MyEngine extends Engine {
 
-	// Stores the patient arrival process
+	// Creates new patients
 	private ArrivalProcess arrivalProcess;
 
-	// ----------------------------------------
-	// Hospital statistics
-	// ----------------------------------------
+	// Numbers we count during the simulation
 
 	// Stores the total number of patients who have arrived
 	private int totalArrivals = 0;
@@ -40,11 +40,25 @@ public class MyEngine extends Engine {
 	// Stores the total time spent in the hospital by completed patients
 	private double totalTimeInHospital = 0;
 
+	// Numbers the user typed in the window
+
+	// How long the simulation runs
+	private double simulationTime;
+
+	// Average time between two patients arriving
+	private double arrivalInterval;
+
+	// Chance that a patient is an emergency patient (0.0 - 1.0)
+	private double emergencyProbability;
+
 
 	// Constructor
-	public MyEngine(IControllerMtoV controller) {
+	public MyEngine(IControllerMtoV controller, double arrivalInterval, double emergencyProbability) {
 
 		super(controller);
+
+		this.arrivalInterval = arrivalInterval;
+		this.emergencyProbability = emergencyProbability;
 
 		// Every new simulation starts from time 0
 		Clock.getInstance().setTime(0);
@@ -84,14 +98,14 @@ public class MyEngine extends Engine {
 
 		// Create the patient arrival process
 		arrivalProcess = new ArrivalProcess(
-				new Negexp(15, 5),
+				new Negexp(arrivalInterval, 5),
 				eventList,
 				EventType.ARR1
 		);
 	}
 
 
-	// Initializes the simulation
+	// Runs once at the start
 	@Override
 	protected void initialization() {
 
@@ -100,7 +114,7 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Processes simulation events
+	// Handles each event when its time comes
 	@Override
 	protected void runEvent(Event t) {
 
@@ -111,16 +125,16 @@ public class MyEngine extends Engine {
 
 			case ARR1:
 
-				// Randomly determine the patient's type
-				// 20% emergency patients and 80% non-emergency patients
-				emergency = Math.random() < 0.20;
+				// Randomly decide the patient's type
+				// (the user decides how many are emergency patients)
+				emergency = Math.random() < emergencyProbability;
 
 				patient = new Customer(emergency);
 
-				// Update total arrival statistics
+				// Count the new patient
 				totalArrivals++;
 
-				// Update patient type statistics
+				// Count the patient's type
 				if (emergency) {
 					emergencyPatients++;
 				} else {
@@ -141,7 +155,7 @@ public class MyEngine extends Engine {
 				// Schedule the next patient arrival
 				arrivalProcess.generateNext();
 
-				// Update the original customer visualisation
+				// Show the new patient in the drawing
 				controller.visualiseCustomer();
 
 				break;
@@ -192,18 +206,18 @@ public class MyEngine extends Engine {
 				// Emergency treatment is completed
 				patient = servicePoints[2].removeQueue();
 
-				// Record the patient's departure time
+				// Save the time the patient leaves
 				patient.setRemovalTime(
 						Clock.getInstance().getTime()
 				);
 
-				// Report the patient's results
+				// Print the patient's results
 				patient.reportResults();
 
-				// Update the total completed patient count
+				// Count the finished patient
 				completedPatients++;
 
-				// Update the emergency completion count
+				// Count the finished emergency patient
 				emergencyCompletedPatients++;
 
 				// Add the patient's total time in the hospital
@@ -219,18 +233,18 @@ public class MyEngine extends Engine {
 				// Non-emergency treatment is completed
 				patient = servicePoints[3].removeQueue();
 
-				// Record the patient's departure time
+				// Save the time the patient leaves
 				patient.setRemovalTime(
 						Clock.getInstance().getTime()
 				);
 
-				// Report the patient's results
+				// Print the patient's results
 				patient.reportResults();
 
-				// Update the total completed patient count
+				// Count the finished patient
 				completedPatients++;
 
-				// Update the non-emergency completion count
+				// Count the finished non-emergency patient
 				nonEmergencyCompletedPatients++;
 
 				// Add the patient's total time in the hospital
@@ -243,7 +257,7 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Updates the hospital display after service points have been checked
+	// After each step, update the window
 	@Override
 	protected void afterServicePoints() {
 
@@ -251,7 +265,7 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Collects the current hospital status and statistics
+	// Collects the current numbers and sends them to the window
 	private void updateHospitalStatus() {
 
 		int[] queueSizes = new int[4];
@@ -280,7 +294,7 @@ public class MyEngine extends Engine {
 		}
 
 
-		// Calculate the average time of completed patients
+		// Average time in hospital of the finished patients
 		double averageTime = 0;
 
 		if (completedPatients > 0) {
@@ -288,7 +302,20 @@ public class MyEngine extends Engine {
 		}
 
 
-		// Create a snapshot of the hospital status and statistics
+		// Results of each service point
+		double time = Clock.getInstance().getTime();
+		double[] utilizations = new double[4];
+		double[] averageServiceTimes = new double[4];
+		double[] averageTimesHere = new double[4];
+
+		for (int i = 0; i < 4; i++) {
+			utilizations[i] = servicePoints[i].getUtilization(time);
+			averageServiceTimes[i] = servicePoints[i].getAverageServiceTime();
+			averageTimesHere[i] = servicePoints[i].getAverageTimeHere();
+		}
+
+
+		// Put all the numbers in one object
 		HospitalStatus status = new HospitalStatus(
 				queueSizes,
 				waitingCounts,
@@ -299,21 +326,67 @@ public class MyEngine extends Engine {
 				completedPatients,
 				emergencyCompletedPatients,
 				nonEmergencyCompletedPatients,
-				averageTime
+				averageTime,
+				utilizations,
+				averageServiceTimes,
+				averageTimesHere
 		);
 
 
-		// Send the latest status to the Controller
+		// Send it to the controller
 		controller.updateHospitalDisplay(status);
 	}
 
 
-	// Displays the final simulation time
+	// We also keep the simulation time here, so we can save it with the results
+	@Override
+	public void setSimulationTime(double time) {
+
+		super.setSimulationTime(time);
+
+		simulationTime = time;
+	}
+
+
+	// When the simulation ends: save the inputs and results to the database
+	// and show the end time in the GUI
 	@Override
 	protected void results() {
 
-		controller.showEndTime(
-				Clock.getInstance().getTime()
+		double time = Clock.getInstance().getTime();
+
+		double averageTime = 0;
+
+		if (completedPatients > 0) {
+			averageTime = totalTimeInHospital / completedPatients;
+		}
+
+		// Save this run (the database gives the id, so we use 0 here)
+		SimulationRun run = new SimulationRun(
+				0,
+				simulationTime,
+				arrivalInterval,
+				emergencyProbability * 100,
+				totalArrivals,
+				emergencyPatients,
+				nonEmergencyPatients,
+				completedPatients,
+				totalArrivals - completedPatients,
+				round(averageTime),
+				round(servicePoints[0].getUtilization(time)),
+				round(servicePoints[1].getUtilization(time)),
+				round(servicePoints[2].getUtilization(time)),
+				round(servicePoints[3].getUtilization(time))
 		);
+
+		new SimulationRunDao().persist(run);
+
+		controller.showEndTime(time);
+	}
+
+
+	// Rounds a number to 2 decimals
+	private double round(double value) {
+		return Math.round(value * 100) / 100.0;
 	}
 }

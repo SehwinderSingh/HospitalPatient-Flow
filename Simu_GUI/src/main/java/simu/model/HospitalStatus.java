@@ -1,7 +1,7 @@
 
 package simu.model;
 
-// Stores the current hospital status and statistics
+// Holds the current numbers of the hospital so the window can show them
 public class HospitalStatus {
 
     // Stores the total number of patients in each service point queue
@@ -10,7 +10,7 @@ public class HospitalStatus {
     // Stores the number of patients waiting at each service point
     private final int[] waitingCounts;
 
-    // Stores the IDs of patients currently being served
+    // Numbers of the patients being served right now
     private final int[] currentPatientIds;
 
     // Stores the total number of patients who have arrived
@@ -34,7 +34,12 @@ public class HospitalStatus {
     // Stores the average time patients spent in the hospital
     private final double averageTimeInHospital;
 
-    // Creates a hospital status object with the latest simulation data
+    // Results of each service point
+    private final double[] utilizations;           // busy time in percent
+    private final double[] averageServiceTimes;    // average service time
+    private final double[] averageTimesHere;       // average waiting + service time
+
+    // Creates the object with the latest numbers
     public HospitalStatus(
             int[] queueSizes,
             int[] waitingCounts,
@@ -45,25 +50,45 @@ public class HospitalStatus {
             int completedPatients,
             int emergencyCompletedPatients,
             int nonEmergencyCompletedPatients,
-            double averageTimeInHospital) {
+            double averageTimeInHospital,
+            double[] utilizations,
+            double[] averageServiceTimes,
+            double[] averageTimesHere) {
 
-        // Copy arrays to prevent external modification
+        // Make copies of the arrays so they can't be changed from outside
         this.queueSizes = queueSizes.clone();
         this.waitingCounts = waitingCounts.clone();
         this.currentPatientIds = currentPatientIds.clone();
 
-        // Store the general hospital statistics
+        // Save the hospital numbers
         this.totalArrivals = totalArrivals;
         this.emergencyPatients = emergencyPatients;
         this.nonEmergencyPatients = nonEmergencyPatients;
         this.completedPatients = completedPatients;
 
-        // Store the treatment completion statistics
+        // Save how many patients finished each treatment
         this.emergencyCompletedPatients = emergencyCompletedPatients;
         this.nonEmergencyCompletedPatients = nonEmergencyCompletedPatients;
 
-        // Store the average hospital time
+        // Save the average time in hospital
         this.averageTimeInHospital = averageTimeInHospital;
+
+        // Store the results of each service point
+        this.utilizations = utilizations.clone();
+        this.averageServiceTimes = averageServiceTimes.clone();
+        this.averageTimesHere = averageTimesHere.clone();
+    }
+
+    public double[] getUtilizations() {
+        return utilizations.clone();
+    }
+
+    public double[] getAverageServiceTimes() {
+        return averageServiceTimes.clone();
+    }
+
+    public double[] getAverageTimesHere() {
+        return averageTimesHere.clone();
     }
 
     // Returns the queue sizes of all service points

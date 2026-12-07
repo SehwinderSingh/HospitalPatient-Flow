@@ -3,13 +3,13 @@ package controller;
 
 import simu.model.HospitalStatus;
 
-// Defines communication from Model to View
+// Methods the simulation uses to talk to the window
 public interface IControllerMtoV {
 
 	public void showEndTime(double time);
 
 	public void visualiseCustomer();
 
-	// Sends hospital service point information to the View
+	// Sends the hospital numbers to the window
 	public void updateHospitalDisplay(HospitalStatus status);
 }

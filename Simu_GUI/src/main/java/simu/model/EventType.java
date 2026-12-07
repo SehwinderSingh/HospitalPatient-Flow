@@ -3,7 +3,7 @@ package simu.model;
 
 import simu.framework.IEventType;
 
-// Defines event types used in the hospital simulation
+// The different events in our hospital simulation
 public enum EventType implements IEventType {
 	ARR1,  // Patient arrives at the hospital
 	DEP1,  // Registration is completed

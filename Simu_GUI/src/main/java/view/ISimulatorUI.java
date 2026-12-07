@@ -1,22 +1,32 @@
 
 package view;
 
+import entity.SimulationRun;
 import simu.model.HospitalStatus;
 
-// Defines methods that the Controller can use to communicate with the UI
+import java.util.List;
+
+// Methods the controller uses to talk to the window
 public interface ISimulatorUI {
 
-	// Gets simulation settings from the View
+	// Get the numbers the user typed
 	public double getTime();
 
 	public long getDelay();
 
-	// Displays simulation results
+	public double getArrivalInterval();
+
+	public double getEmergencyPercentage();
+
+	// Show the results
 	public void setEndingTime(double time);
 
-	// Gets the visualisation component
+	// Get the drawing
 	public IVisualisation getVisualisation();
 
-	// Updates the hospital service point information
+	// Show the latest hospital numbers
 	public void updateHospitalDisplay(HospitalStatus status);
+
+	// Shows the runs saved in the database
+	public void showSavedRuns(List<SimulationRun> runs);
 }

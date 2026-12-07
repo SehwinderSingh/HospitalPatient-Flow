@@ -1,6 +1,7 @@
 
 package controller;
 
+import dao.SimulationRunDao;
 import javafx.application.Platform;
 import simu.framework.IEngine;
 import simu.model.HospitalStatus;
@@ -19,7 +20,11 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 	// Starts a new simulation
 	@Override
 	public void startSimulation() {
-		engine = new MyEngine(this);
+		engine = new MyEngine(
+				this,
+				ui.getArrivalInterval(),
+				ui.getEmergencyPercentage() / 100
+		);
 		engine.setSimulationTime(ui.getTime());
 		engine.setDelay(ui.getDelay());
 
@@ -28,31 +33,37 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 		((Thread) engine).start();
 	}
 
-	// Increases the simulation speed
+	// Makes the simulation faster
 	@Override
 	public void increaseSpeed() {
 		engine.setDelay((long) (engine.getDelay() * 0.9));
 	}
 
-	// Decreases the simulation speed
+	// Makes the simulation slower
 	@Override
 	public void decreaseSpeed() {
 		engine.setDelay((long) (engine.getDelay() * 1.10));
 	}
 
-	// Updates the ending simulation time in the GUI
+	// Gets the saved runs from the database and shows them
+	@Override
+	public void showSavedRuns() {
+		ui.showSavedRuns(new SimulationRunDao().getAllRuns());
+	}
+
+	// Shows the end time in the window
 	@Override
 	public void showEndTime(double time) {
 		Platform.runLater(() -> ui.setEndingTime(time));
 	}
 
-	// Updates the original customer visualisation
+	// Shows a new patient in the drawing
 	@Override
 	public void visualiseCustomer() {
 		Platform.runLater(() -> ui.getVisualisation().newCustomer());
 	}
 
-	// Sends the latest hospital status from the Model to the View
+	// Sends the latest hospital numbers to the window
 	@Override
 	public void updateHospitalDisplay(HospitalStatus status) {
 		Platform.runLater(() -> ui.updateHospitalDisplay(status));

@@ -2,6 +2,7 @@
 package view;
 
 import java.text.DecimalFormat;
+import java.util.List;
 
 import controller.*;
 
@@ -12,6 +13,7 @@ import javafx.geometry.Pos;
 import javafx.stage.Stage;
 
 import javafx.scene.Scene;
+import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.scene.canvas.Canvas;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
@@ -21,14 +23,15 @@ import javafx.scene.text.FontWeight;
 import simu.framework.Trace;
 import simu.framework.Trace.Level;
 import simu.model.HospitalStatus;
+import entity.SimulationRun;
 
-// Main GUI for the hospital patient flow simulation
+// The main window of the simulator
 public class SimulatorGUI extends Application implements ISimulatorUI {
 
-	// Controller object used by the View to communicate with the Model
+	// The controller that runs the simulation for us
 	private IControllerVtoM controller;
 
-	// Simulation input fields and result labels
+	// Boxes for the user's numbers and the result text
 	private TextField time;
 	private TextField delay;
 	private Label results;
@@ -37,25 +40,36 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Label delayLabel;
 	private Label resultLabel;
 
-	// Simulation control buttons
+	// Boxes for the arrival interval and emergency %
+	private TextField arrivalInterval;
+	private TextField emergencyPercentage;
+
+	private Label arrivalIntervalLabel;
+	private Label emergencyPercentageLabel;
+
+	// Shows a message if the user typed something wrong
+	private Label errorLabel;
+
+	// Buttons
 	private Button startButton;
 	private Button slowButton;
 	private Button speedUpButton;
+	private Button savedRunsButton;
 
-	// Original visualisation area
+	// The drawing area
 	private IVisualisation display;
 
-	// Drawing of the hospital (the same object as display)
+	// The same drawing, so we can call drawHospital()
 	private HospitalVisualisation hospitalVisualisation;
 
-	// Hospital service point labels
+	// Texts for the four service points
 	private Label[] servicePointStatus = new Label[4];
 
-	// Waiting area labels
+	// Texts for the waiting areas
 	private Label emergencyWaitingStatus;
 	private Label nonEmergencyWaitingStatus;
 
-	// Hospital statistics labels
+	// Texts for the statistics
 	private Label totalArrivalsLabel;
 	private Label emergencyPatientsLabel;
 	private Label nonEmergencyPatientsLabel;
@@ -65,7 +79,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Label patientsStillInHospitalLabel;
 	private Label averageTimeLabel;
 
-	// Initializes the application and creates the Controller
+	// Runs before the window opens and creates the controller
 	@Override
 	public void init() {
 
@@ -74,13 +88,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		controller = new Controller(this);
 	}
 
-	// Creates and displays the main application window
+	// Builds the window and shows it
 	@Override
 	public void start(Stage primaryStage) {
 
 		try {
 
-			// Defines what happens when the window is closed
+			// Close the whole program when the window is closed
 			primaryStage.setOnCloseRequest(t -> {
 				Platform.exit();
 				System.exit(0);
@@ -88,17 +102,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			primaryStage.setTitle("Hospital Patient Flow Simulation");
 
-			// ----------------------------------------
-			// 1. Create simulation control buttons
-			// ----------------------------------------
+			// Buttons
 
 			startButton = new Button("Start simulation");
 
 			startButton.setOnAction(event -> {
 
-				controller.startSimulation();
+				// only start if the numbers are ok
+				if (inputsAreValid()) {
 
-				startButton.setDisable(true);
+					controller.startSimulation();
+
+					startButton.setDisable(true);
+				}
 			});
 
 			slowButton = new Button("Slow down");
@@ -109,9 +125,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			speedUpButton.setOnAction(e -> controller.increaseSpeed());
 
-			// ----------------------------------------
-			// 2. Create simulation input fields
-			// ----------------------------------------
+			savedRunsButton = new Button("Show saved results");
+
+			savedRunsButton.setOnAction(e -> controller.showSavedRuns());
+
+			// Input boxes
 
 			timeLabel = new Label("Simulation time:");
 
@@ -119,7 +137,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					Font.font("Tahoma", FontWeight.NORMAL, 20)
 			);
 
-			time = new TextField("Give time");
+			time = new TextField("1000");
 
 			time.setFont(
 					Font.font("Tahoma", FontWeight.NORMAL, 20)
@@ -133,7 +151,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					Font.font("Tahoma", FontWeight.NORMAL, 20)
 			);
 
-			delay = new TextField("Give delay");
+			delay = new TextField("50");
 
 			delay.setFont(
 					Font.font("Tahoma", FontWeight.NORMAL, 20)
@@ -141,9 +159,35 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			delay.setPrefWidth(150);
 
-			// ----------------------------------------
-			// 3. Create simulation result display
-			// ----------------------------------------
+			arrivalIntervalLabel = new Label("Arrival interval:");
+
+			arrivalIntervalLabel.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			arrivalInterval = new TextField("15");
+
+			arrivalInterval.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			arrivalInterval.setPrefWidth(150);
+
+			emergencyPercentageLabel = new Label("Emergency %:");
+
+			emergencyPercentageLabel.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			emergencyPercentage = new TextField("20");
+
+			emergencyPercentage.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			emergencyPercentage.setPrefWidth(150);
+
+			// Result text
 
 			resultLabel = new Label("Total time:");
 
@@ -159,9 +203,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			results.setPrefWidth(150);
 
-			// ----------------------------------------
-			// 4. Arrange simulation controls in GridPane
-			// ----------------------------------------
+			// Put the inputs and buttons in a grid
 
 			GridPane grid = new GridPane();
 
@@ -169,32 +211,41 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			grid.setVgap(10);
 			grid.setHgap(5);
 
-			// Add input fields and labels
+			// Add the input boxes
 			grid.add(timeLabel, 0, 0);
 			grid.add(time, 1, 0);
 
 			grid.add(delayLabel, 0, 1);
 			grid.add(delay, 1, 1);
 
-			// Add simulation result
-			grid.add(resultLabel, 0, 2);
-			grid.add(results, 1, 2);
+			grid.add(arrivalIntervalLabel, 0, 2);
+			grid.add(arrivalInterval, 1, 2);
 
-			// Add control buttons
-			grid.add(startButton, 0, 3);
-			grid.add(speedUpButton, 0, 4);
-			grid.add(slowButton, 1, 4);
+			grid.add(emergencyPercentageLabel, 0, 3);
+			grid.add(emergencyPercentage, 1, 3);
 
-			// ----------------------------------------
-			// 5. Create the hospital visualisation area
-			// ----------------------------------------
+			// Add the result text
+			grid.add(resultLabel, 0, 4);
+			grid.add(results, 1, 4);
+
+			// Add the buttons
+			grid.add(startButton, 0, 5);
+			grid.add(speedUpButton, 0, 6);
+			grid.add(slowButton, 1, 6);
+			grid.add(savedRunsButton, 0, 7);
+
+			errorLabel = new Label();
+			errorLabel.setTextFill(javafx.scene.paint.Color.RED);
+			errorLabel.setWrapText(true);
+			errorLabel.setMaxWidth(320);
+			grid.add(errorLabel, 0, 8, 2, 1);
+
+			// The hospital drawing
 
 			hospitalVisualisation = new HospitalVisualisation(540, 400);
 			display = hospitalVisualisation;
 
-			// ----------------------------------------
-			// 6. Create the hospital status panel
-			// ----------------------------------------
+			// Panel on the right side
 
 			VBox hospitalPanel = new VBox(15);
 
@@ -202,7 +253,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hospitalPanel.setAlignment(Pos.TOP_LEFT);
 			hospitalPanel.setPrefWidth(320);
 
-			// Hospital panel title
+			// Title of the panel
 			Label hospitalTitle = new Label("Hospital Status");
 
 			hospitalTitle.setFont(
@@ -217,10 +268,10 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"4. Non-emergency Treatment"
 			};
 
-			// Container for all four service points
+			// Box for the four service points
 			VBox servicePointsPanel = new VBox(10);
 
-			// Create a separate display box for each service point
+			// Make a box for each service point
 			for (int i = 0; i < 4; i++) {
 
 				Label title = new Label(servicePointNames[i]);
@@ -229,16 +280,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 						Font.font("Tahoma", FontWeight.BOLD, 14)
 				);
 
-				// Initial service point status
+				// Text before the simulation starts
 				servicePointStatus[i] = new Label(
 						"In queue: 0 | Waiting: 0 | Serving: None"
 				);
 
-				// Allow status text to wrap onto multiple lines
+				// Let the text go on two lines
 				servicePointStatus[i].setWrapText(true);
 
 				servicePointStatus[i].setMinWidth(260);
 				servicePointStatus[i].setPrefWidth(280);
+
+				// make the box tall enough for both lines
+				servicePointStatus[i].setMinHeight(Region.USE_PREF_SIZE);
 
 				// Create a box for the service point
 				VBox servicePointBox = new VBox(
@@ -257,9 +311,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				servicePointsPanel.getChildren().add(servicePointBox);
 			}
 
-			// ----------------------------------------
-			// 7. Create the two waiting areas
-			// ----------------------------------------
+			// Waiting areas
 
 			Label waitingTitle = new Label("Waiting Areas");
 
@@ -275,7 +327,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"Non-emergency Waiting Area: 0"
 			);
 
-			// Arrange the waiting area labels vertically
+			// Put the waiting area texts under each other
 			VBox waitingPanel = new VBox(
 					8,
 					waitingTitle,
@@ -283,9 +335,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					nonEmergencyWaitingStatus
 			);
 
-			// ----------------------------------------
-			// 8. Create the hospital statistics panel
-			// ----------------------------------------
+			// Statistics
 
 			Label statisticsTitle = new Label("Hospital Statistics");
 
@@ -293,7 +343,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					Font.font("Tahoma", FontWeight.BOLD, 16)
 			);
 
-			// Create labels for hospital statistics
+			// Statistic texts
 			totalArrivalsLabel = new Label("Total Arrivals: 0");
 
 			emergencyPatientsLabel = new Label(
@@ -308,7 +358,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"Completed Patients: 0"
 			);
 
-			// Create labels for completed emergency and non-emergency patients
+			// How many finished each treatment
 			emergencyCompletedPatientsLabel = new Label(
 					"Emergency Completed Patients: 0"
 			);
@@ -317,7 +367,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"Non-emergency Completed Patients: 0"
 			);
 
-			// Display the number of patients still in the hospital
+			// Patients still in the hospital
 			patientsStillInHospitalLabel = new Label(
 					"Patients Still in Hospital: 0"
 			);
@@ -326,7 +376,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"Average Time in Hospital: 0.00"
 			);
 
-			// Arrange statistics vertically
+			// Put the statistics under each other
 			VBox statisticsPanel = new VBox(
 					8,
 					statisticsTitle,
@@ -347,9 +397,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 							"-fx-border-radius: 5;"
 			);
 
-			// ----------------------------------------
-			// 9. Add all hospital panels together
-			// ----------------------------------------
+			// Put the right side panels together
 
 			hospitalPanel.getChildren().addAll(
 					hospitalTitle,
@@ -358,9 +406,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					statisticsPanel
 			);
 
-			// ----------------------------------------
-			// 10. Create the main horizontal layout
-			// ----------------------------------------
+			// Main layout: left, middle and right
 
 			HBox hBox = new HBox();
 
@@ -368,17 +414,14 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hBox.setSpacing(15);
 			hBox.setAlignment(Pos.TOP_LEFT);
 
-			// Add simulation controls, hospital visualisation,
-			// and hospital status panel to the main window
+			// Add the three parts to the window
 			hBox.getChildren().addAll(
 					grid,
 					(Canvas) display,
 					hospitalPanel
 			);
 
-			// ----------------------------------------
-			// 11. Create and display the application window
-			// ----------------------------------------
+			// Show the window
 
 			Scene scene = new Scene(hBox);
 
@@ -393,9 +436,42 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		}
 	}
 
-	// ----------------------------------------
-	// ISimulatorUI interface methods
-	// ----------------------------------------
+
+	// Checks that all the boxes have sensible numbers.
+	// If something is wrong we show a red message and do not start.
+	private boolean inputsAreValid() {
+
+		try {
+			double simTime = Double.parseDouble(time.getText());
+			long delayTime = Long.parseLong(delay.getText());
+			double interval = Double.parseDouble(arrivalInterval.getText());
+			double emergency = Double.parseDouble(emergencyPercentage.getText());
+
+			if (simTime <= 0) {
+				errorLabel.setText("Simulation time must be more than 0.");
+				return false;
+			}
+			if (delayTime < 0) {
+				errorLabel.setText("Delay can not be negative.");
+				return false;
+			}
+			if (interval <= 0) {
+				errorLabel.setText("Arrival interval must be more than 0.");
+				return false;
+			}
+			if (emergency < 0 || emergency > 100) {
+				errorLabel.setText("Emergency % must be between 0 and 100.");
+				return false;
+			}
+
+		} catch (NumberFormatException e) {
+			errorLabel.setText("Please type numbers only. Delay must be a whole number.");
+			return false;
+		}
+
+		errorLabel.setText("");
+		return true;
+	}
 
 	// Returns the simulation time entered by the user
 	@Override
@@ -411,7 +487,21 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		return Long.parseLong(delay.getText());
 	}
 
-	// Displays the final simulation time
+	// Returns the average time between arrivals entered by the user
+	@Override
+	public double getArrivalInterval() {
+
+		return Double.parseDouble(arrivalInterval.getText());
+	}
+
+	// Returns the emergency % typed by the user
+	@Override
+	public double getEmergencyPercentage() {
+
+		return Double.parseDouble(emergencyPercentage.getText());
+	}
+
+	// Shows the end time
 	@Override
 	public void setEndingTime(double time) {
 
@@ -423,27 +513,28 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		startButton.setDisable(false);
 	}
 
-	// Returns the visualisation component
+	// Returns the drawing
 	@Override
 	public IVisualisation getVisualisation() {
 
 		return display;
 	}
 
-	// ----------------------------------------
-	// Hospital status update method
-	// ----------------------------------------
 
-	// Updates the hospital status displayed in the GUI
+	// Updates everything on the right side and the drawing
 	@Override
 	public void updateHospitalDisplay(HospitalStatus status) {
 
-		// Get the latest queue information from the Model
+		// Get the latest numbers
 		int[] queueSizes = status.getQueueSizes();
 
 		int[] waitingCounts = status.getWaitingCounts();
 
 		int[] currentPatientIds = status.getCurrentPatientIds();
+
+		double[] utilizations = status.getUtilizations();
+		double[] averageServiceTimes = status.getAverageServiceTimes();
+		double[] averageTimesHere = status.getAverageTimesHere();
 
 		// Update the hospital drawing
 		hospitalVisualisation.drawHospital(status);
@@ -451,7 +542,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		// Update the four service points
 		for (int i = 0; i < 4; i++) {
 
-			// Check whether a patient is currently being served
+			// Is someone being served
 			String servingPatient;
 
 			if (currentPatientIds[i] == 0) {
@@ -463,11 +554,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				servingPatient = "Patient #" + currentPatientIds[i];
 			}
 
-			// Display queue size, waiting count and current patient
+			// Show the queue and the results of this point
 			servicePointStatus[i].setText(
 					"In queue: " + queueSizes[i]
 							+ " | Waiting: " + waitingCounts[i]
 							+ " | Serving: " + servingPatient
+							+ "\n" + String.format("Busy: %.0f %% | Avg service: %.1f | Avg time here: %.1f",
+							utilizations[i], averageServiceTimes[i], averageTimesHere[i])
 			);
 		}
 
@@ -481,9 +574,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				"Non-emergency Waiting Area: " + waitingCounts[3]
 		);
 
-		// ----------------------------------------
-		// Update hospital statistics
-		// ----------------------------------------
+		// Update the statistics
 
 		// Update the total number of patient arrivals
 		totalArrivalsLabel.setText(
@@ -532,9 +623,61 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		);
 	}
 
-	// ----------------------------------------
-	// JavaFX application entry point
-	// ----------------------------------------
+
+	// Opens a new window with a table of all saved runs
+	@Override
+	public void showSavedRuns(List<SimulationRun> runs) {
+
+		TableView<SimulationRun> table = new TableView<>();
+
+		table.getColumns().add(createColumn("Run", "id"));
+		table.getColumns().add(createColumn("Sim. time", "simulationTime"));
+		table.getColumns().add(createColumn("Interval", "arrivalInterval"));
+		table.getColumns().add(createColumn("Emergency %", "emergencyPercentage"));
+		table.getColumns().add(createColumn("Arrivals", "totalArrivals"));
+		table.getColumns().add(createColumn("Emergency", "emergencyPatients"));
+		table.getColumns().add(createColumn("Non-emergency", "nonEmergencyPatients"));
+		table.getColumns().add(createColumn("Completed", "completedPatients"));
+		table.getColumns().add(createColumn("Still inside", "patientsStillInHospital"));
+		table.getColumns().add(createColumn("Avg time", "averageTimeInHospital"));
+		table.getColumns().add(createColumn("Reg. busy %", "registrationUtilization"));
+		table.getColumns().add(createColumn("Triage busy %", "triageUtilization"));
+		table.getColumns().add(createColumn("Emerg. busy %", "emergencyUtilization"));
+		table.getColumns().add(createColumn("Non-emerg. busy %", "nonEmergencyUtilization"));
+
+		table.getItems().addAll(runs);
+
+		Label title = new Label("Saved simulation runs (inputs and results)");
+
+		title.setFont(
+				Font.font("Tahoma", FontWeight.BOLD, 16)
+		);
+
+		if (runs.isEmpty()) {
+			title.setText("No saved runs found (check the database connection)");
+		}
+
+		VBox box = new VBox(10, title, table);
+
+		box.setPadding(new Insets(15));
+
+		Stage stage = new Stage();
+
+		stage.setTitle("Saved results");
+		stage.setScene(new Scene(box, 1500, 450));
+		stage.show();
+	}
+
+	// Makes one column for the table
+	private TableColumn<SimulationRun, Object> createColumn(String title, String field) {
+
+		TableColumn<SimulationRun, Object> column = new TableColumn<>(title);
+
+		column.setCellValueFactory(new PropertyValueFactory<>(field));
+
+		return column;
+	}
+
 
 	public static void main(String[] args) {
 
