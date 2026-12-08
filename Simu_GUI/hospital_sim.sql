@@ -22,6 +22,8 @@ CREATE TABLE simulation_run (
     triage_utilization DOUBLE NOT NULL,
     emergency_utilization DOUBLE NOT NULL,
     non_emergency_utilization DOUBLE NOT NULL,
+    ambulance_percentage DOUBLE NOT NULL DEFAULT 0,
+    direct_patients INT NOT NULL DEFAULT 0,
     PRIMARY KEY (id)
 );
 

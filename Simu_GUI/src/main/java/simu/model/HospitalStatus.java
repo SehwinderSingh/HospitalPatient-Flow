@@ -39,6 +39,9 @@ public class HospitalStatus {
     private final double[] averageServiceTimes;    // average service time
     private final double[] averageTimesHere;       // average waiting + service time
 
+    // How many patients came by ambulance and went directly to emergency
+    private final int directPatients;
+
     // Creates the object with the latest numbers
     public HospitalStatus(
             int[] queueSizes,
@@ -53,7 +56,8 @@ public class HospitalStatus {
             double averageTimeInHospital,
             double[] utilizations,
             double[] averageServiceTimes,
-            double[] averageTimesHere) {
+            double[] averageTimesHere,
+            int directPatients) {
 
         // Make copies of the arrays so they can't be changed from outside
         this.queueSizes = queueSizes.clone();
@@ -77,6 +81,8 @@ public class HospitalStatus {
         this.utilizations = utilizations.clone();
         this.averageServiceTimes = averageServiceTimes.clone();
         this.averageTimesHere = averageTimesHere.clone();
+
+        this.directPatients = directPatients;
     }
 
     public double[] getUtilizations() {
@@ -85,6 +91,10 @@ public class HospitalStatus {
 
     public double[] getAverageServiceTimes() {
         return averageServiceTimes.clone();
+    }
+
+    public int getDirectPatients() {
+        return directPatients;
     }
 
     public double[] getAverageTimesHere() {

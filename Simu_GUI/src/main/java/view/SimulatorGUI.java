@@ -48,6 +48,10 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Label arrivalIntervalLabel;
 	private Label emergencyPercentageLabel;
 
+	// Box for how many emergency patients come by ambulance
+	private TextField ambulancePercentage;
+	private Label ambulancePercentageLabel;
+
 	// Shows a message if the user typed something wrong
 	private Label errorLabel;
 
@@ -92,6 +96,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	// Texts for the statistics
 	private Label totalArrivalsLabel;
 	private Label emergencyPatientsLabel;
+	private Label directPatientsLabel;
 	private Label nonEmergencyPatientsLabel;
 	private Label completedPatientsLabel;
 	private Label emergencyCompletedPatientsLabel;
@@ -241,6 +246,20 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			emergencyPercentage.setPrefWidth(150);
 
+			ambulancePercentageLabel = new Label("Ambulance %:");
+
+			ambulancePercentageLabel.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			ambulancePercentage = new TextField("50");
+
+			ambulancePercentage.setFont(
+					Font.font("Tahoma", FontWeight.NORMAL, 20)
+			);
+
+			ambulancePercentage.setPrefWidth(150);
+
 			// Result text
 
 			resultLabel = new Label("Total time:");
@@ -278,8 +297,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			grid.add(emergencyPercentage, 1, 3);
 
 			// Add the result text
-			grid.add(resultLabel, 0, 4);
-			grid.add(results, 1, 4);
+			grid.add(ambulancePercentageLabel, 0, 4);
+			grid.add(ambulancePercentage, 1, 4);
+
+			// Add the result text
+			grid.add(resultLabel, 0, 5);
+			grid.add(results, 1, 5);
 
 			// Title for the settings box
 			Label settingsTitle = new Label("Settings");
@@ -436,6 +459,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"Emergency Patients: 0"
 			);
 
+			// Emergency patients who came by ambulance
+			directPatientsLabel = new Label(
+					"Direct (ambulance) Patients: 0"
+			);
+
 			nonEmergencyPatientsLabel = new Label(
 					"Non-emergency Patients: 0"
 			);
@@ -468,6 +496,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					statisticsTitle,
 					totalArrivalsLabel,
 					emergencyPatientsLabel,
+					directPatientsLabel,
 					nonEmergencyPatientsLabel,
 					completedPatientsLabel,
 					emergencyCompletedPatientsLabel,
@@ -531,6 +560,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			long delayTime = Long.parseLong(delay.getText());
 			double interval = Double.parseDouble(arrivalInterval.getText());
 			double emergency = Double.parseDouble(emergencyPercentage.getText());
+			double ambulance = Double.parseDouble(ambulancePercentage.getText());
+
+			if (ambulance < 0 || ambulance > 100) {
+				errorLabel.setText("Ambulance % must be between 0 and 100.");
+				return false;
+			}
 
 			if (simTime <= 0) {
 				errorLabel.setText("Simulation time must be more than 0.");
@@ -586,6 +621,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		return Double.parseDouble(emergencyPercentage.getText());
 	}
 
+	// Returns the ambulance % typed by the user
+	@Override
+	public double getAmbulancePercentage() {
+
+		return Double.parseDouble(ambulancePercentage.getText());
+	}
+
 	// Shows the end time
 	@Override
 	public void setEndingTime(double time) {
@@ -617,6 +659,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		delay.setDisable(running);
 		arrivalInterval.setDisable(running);
 		emergencyPercentage.setDisable(running);
+		ambulancePercentage.setDisable(running);
 
 		speedUpButton.setDisable(!running);
 		slowButton.setDisable(!running);
@@ -696,6 +739,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				"Emergency Patients: " + status.getEmergencyPatients()
 		);
 
+		// Update the number of ambulance patients
+		directPatientsLabel.setText(
+				"Direct (ambulance) Patients: " + status.getDirectPatients()
+		);
+
 		// Update the number of non-emergency patients
 		nonEmergencyPatientsLabel.setText(
 				"Non-emergency Patients: " + status.getNonEmergencyPatients()
@@ -754,6 +802,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		table.getColumns().add(createColumn("Triage busy %", "triageUtilization"));
 		table.getColumns().add(createColumn("Emerg. busy %", "emergencyUtilization"));
 		table.getColumns().add(createColumn("Non-emerg. busy %", "nonEmergencyUtilization"));
+		table.getColumns().add(createColumn("Ambulance %", "ambulancePercentage"));
+		table.getColumns().add(createColumn("Direct", "directPatients"));
 
 		table.getItems().addAll(runs);
 

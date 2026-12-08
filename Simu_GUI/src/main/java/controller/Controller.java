@@ -23,7 +23,8 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 		engine = new MyEngine(
 				this,
 				ui.getArrivalInterval(),
-				ui.getEmergencyPercentage() / 100
+				ui.getEmergencyPercentage() / 100,
+				ui.getAmbulancePercentage() / 100
 		);
 		engine.setSimulationTime(ui.getTime());
 		engine.setDelay(ui.getDelay());

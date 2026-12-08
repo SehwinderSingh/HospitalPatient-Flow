@@ -22,7 +22,8 @@ public class SimulationRunDao {
 				+ "total_arrivals, emergency_patients, non_emergency_patients, "
 				+ "completed_patients, patients_in_hospital, average_time, "
 				+ "registration_utilization, triage_utilization, "
-				+ "emergency_utilization, non_emergency_utilization "
+				+ "emergency_utilization, non_emergency_utilization, "
+				+ "ambulance_percentage, direct_patients "
 				+ "FROM simulation_run ORDER BY id DESC";
 
 		try {
@@ -43,7 +44,9 @@ public class SimulationRunDao {
 						rs.getDouble(11),
 						rs.getDouble(12),
 						rs.getDouble(13),
-						rs.getDouble(14));
+						rs.getDouble(14),
+						rs.getDouble(15),
+						rs.getInt(16));
 				runs.add(run);
 			}
 		} catch (SQLException e) {
@@ -64,8 +67,9 @@ public class SimulationRunDao {
 				+ "total_arrivals, emergency_patients, non_emergency_patients, "
 				+ "completed_patients, patients_in_hospital, average_time, "
 				+ "registration_utilization, triage_utilization, "
-				+ "emergency_utilization, non_emergency_utilization) "
-				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+				+ "emergency_utilization, non_emergency_utilization, "
+				+ "ambulance_percentage, direct_patients) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
 		try {
 			PreparedStatement ps = conn.prepareStatement(sql);
@@ -82,6 +86,8 @@ public class SimulationRunDao {
 			ps.setDouble(11, run.getTriageUtilization());
 			ps.setDouble(12, run.getEmergencyUtilization());
 			ps.setDouble(13, run.getNonEmergencyUtilization());
+			ps.setDouble(14, run.getAmbulancePercentage());
+			ps.setInt(15, run.getDirectPatients());
 			ps.executeUpdate();
 		} catch (SQLException e) {
 			e.printStackTrace();

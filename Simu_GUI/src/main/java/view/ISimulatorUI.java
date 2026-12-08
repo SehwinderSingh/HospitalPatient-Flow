@@ -18,6 +18,8 @@ public interface ISimulatorUI {
 
 	public double getEmergencyPercentage();
 
+	public double getAmbulancePercentage();
+
 	// Show the results
 	public void setEndingTime(double time);
 

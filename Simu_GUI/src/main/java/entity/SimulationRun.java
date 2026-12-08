@@ -24,11 +24,16 @@ public class SimulationRun {
 	private double emergencyUtilization;
 	private double nonEmergencyUtilization;
 
+	// Ambulance % the user typed and how many patients went directly to emergency
+	private double ambulancePercentage;
+	private int directPatients;
+
 	public SimulationRun(int id, double simulationTime, double arrivalInterval, double emergencyPercentage,
 						 int totalArrivals, int emergencyPatients, int nonEmergencyPatients,
 						 int completedPatients, int patientsStillInHospital, double averageTimeInHospital,
 						 double registrationUtilization, double triageUtilization,
-						 double emergencyUtilization, double nonEmergencyUtilization) {
+						 double emergencyUtilization, double nonEmergencyUtilization,
+						 double ambulancePercentage, int directPatients) {
 		this.id = id;
 		this.simulationTime = simulationTime;
 		this.arrivalInterval = arrivalInterval;
@@ -43,6 +48,8 @@ public class SimulationRun {
 		this.triageUtilization = triageUtilization;
 		this.emergencyUtilization = emergencyUtilization;
 		this.nonEmergencyUtilization = nonEmergencyUtilization;
+		this.ambulancePercentage = ambulancePercentage;
+		this.directPatients = directPatients;
 	}
 
 	public int getId() {
@@ -99,5 +106,13 @@ public class SimulationRun {
 
 	public double getNonEmergencyUtilization() {
 		return nonEmergencyUtilization;
+	}
+
+	public double getAmbulancePercentage() {
+		return ambulancePercentage;
+	}
+
+	public int getDirectPatients() {
+		return directPatients;
 	}
 }

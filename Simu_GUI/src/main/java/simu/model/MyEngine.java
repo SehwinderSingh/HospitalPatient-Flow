@@ -51,18 +51,26 @@ public class MyEngine extends Engine {
 	// Chance that a patient is an emergency patient (0.0 - 1.0)
 	private double emergencyProbability;
 
+	// Chance that an emergency patient comes by ambulance (0.0 - 1.0)
+	private double ambulanceProbability;
+
+	// How many patients went directly to emergency treatment
+	private int directPatients = 0;
+
 	// True when the user pressed Pause
 	// volatile because the button and the simulation run in different threads
 	private volatile boolean paused = false;
 
 
 	// Constructor
-	public MyEngine(IControllerMtoV controller, double arrivalInterval, double emergencyProbability) {
+	public MyEngine(IControllerMtoV controller, double arrivalInterval, double emergencyProbability,
+					double ambulanceProbability) {
 
 		super(controller);
 
 		this.arrivalInterval = arrivalInterval;
 		this.emergencyProbability = emergencyProbability;
+		this.ambulanceProbability = ambulanceProbability;
 
 		// Every new simulation starts from time 0
 		Clock.getInstance().setTime(0);
@@ -153,8 +161,23 @@ public class MyEngine extends Engine {
 								: " is a NON-EMERGENCY patient")
 				);
 
-				// All patients first enter the registration queue
-				servicePoints[0].addQueue(patient);
+				// Some emergency patients come by ambulance
+				// they skip registration and triage and go straight to emergency treatment
+				if (emergency && Math.random() < ambulanceProbability) {
+
+					patient.setDirect(true);
+					directPatients++;
+
+					System.out.println("Patient " + patient.getId()
+							+ " came by AMBULANCE and goes directly to Emergency");
+
+					servicePoints[2].addQueue(patient);
+
+				} else {
+
+					// Other patients first enter the registration queue
+					servicePoints[0].addQueue(patient);
+				}
 
 				// Schedule the next patient arrival
 				arrivalProcess.generateNext();
@@ -361,7 +384,8 @@ public class MyEngine extends Engine {
 				averageTime,
 				utilizations,
 				averageServiceTimes,
-				averageTimesHere
+				averageTimesHere,
+				directPatients
 		);
 
 
@@ -408,7 +432,9 @@ public class MyEngine extends Engine {
 				round(servicePoints[0].getUtilization(time)),
 				round(servicePoints[1].getUtilization(time)),
 				round(servicePoints[2].getUtilization(time)),
-				round(servicePoints[3].getUtilization(time))
+				round(servicePoints[3].getUtilization(time)),
+				ambulanceProbability * 100,
+				directPatients
 		);
 
 		new SimulationRunDao().persist(run);

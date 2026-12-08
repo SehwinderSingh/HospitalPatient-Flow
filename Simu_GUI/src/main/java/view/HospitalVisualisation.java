@@ -88,9 +88,19 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
 
         gc.setFill(Color.BLACK);
         gc.setFont(new Font(12));
-        gc.fillText("Arrival", 10, Y[0] - 12);
+        gc.fillText("Arrival", 10, Y[0] + 18);
         gc.fillText("Exit", getWidth() - 35, Y[2] - 8);
         gc.fillText("Exit", getWidth() - 35, Y[3] - 8);
+
+        // ambulance patients: straight from arrival to emergency (red line)
+        gc.setStroke(Color.RED);
+        gc.setLineWidth(2);
+        gc.strokeLine(30, Y[0], 30, 50);
+        gc.strokeLine(30, 50, X[2] - RADIUS - 40, 50);
+        gc.strokeLine(X[2] - RADIUS - 40, 50, X[2] - RADIUS - 40, Y[2]);
+
+        gc.setFill(Color.RED);
+        gc.fillText("Direct (ambulance)", 40, 44);
 
         drawLegend();
     }

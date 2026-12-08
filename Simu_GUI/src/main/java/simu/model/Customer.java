@@ -13,6 +13,9 @@ public class Customer {
 	// Stores whether the patient needs emergency treatment
 	private boolean emergency;
 
+	// True if the patient came by ambulance and went straight to emergency
+	private boolean direct = false;
+
 	// Time when the patient joined the queue of the service point they are in now
 	private double servicePointArrivalTime;
 
@@ -56,6 +59,15 @@ public class Customer {
 	// Returns true if the patient is an emergency patient
 	public boolean isEmergency() {
 		return emergency;
+	}
+
+	// Returns true if the patient came by ambulance
+	public boolean isDirect() {
+		return direct;
+	}
+
+	public void setDirect(boolean direct) {
+		this.direct = direct;
 	}
 
 	// Returns the patient's ID
