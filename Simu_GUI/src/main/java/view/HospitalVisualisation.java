@@ -17,10 +17,10 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
     };
 
     // Centre point of each service point circle
-    private static final int[] X = {110, 260, 430, 430};
-    private static final int[] Y = {200, 200, 100, 300};
+    private static final int[] X = {140, 310, 510, 510};
+    private static final int[] Y = {220, 220, 110, 330};
 
-    private static final int RADIUS = 28;
+    private static final int RADIUS = 32;
     private static final int MAX_SQUARES = 6;	// how many waiting patients are drawn
 
     public HospitalVisualisation(int w, int h) {
@@ -91,6 +91,42 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         gc.fillText("Arrival", 10, Y[0] - 12);
         gc.fillText("Exit", getWidth() - 35, Y[2] - 8);
         gc.fillText("Exit", getWidth() - 35, Y[3] - 8);
+
+        drawLegend();
+    }
+
+    // Explains the colours at the bottom of the drawing
+    private void drawLegend() {
+        double y = getHeight() - 25;
+
+        gc.setFont(new Font(12));
+
+        // busy service point
+        gc.setFill(Color.LIMEGREEN);
+        gc.fillOval(10, y - 10, 14, 14);
+        gc.setFill(Color.BLACK);
+        gc.fillText("Busy", 30, y + 2);
+
+        // free service point
+        gc.setFill(Color.LIGHTGRAY);
+        gc.fillOval(85, y - 10, 14, 14);
+        gc.setStroke(Color.BLACK);
+        gc.setLineWidth(1);
+        gc.strokeOval(85, y - 10, 14, 14);
+        gc.setFill(Color.BLACK);
+        gc.fillText("Free", 105, y + 2);
+
+        // waiting patient
+        gc.setFill(Color.ROYALBLUE);
+        gc.fillRect(160, y - 8, 10, 10);
+        gc.setFill(Color.BLACK);
+        gc.fillText("Waiting patient", 176, y + 2);
+
+        // waiting emergency patient
+        gc.setFill(Color.RED);
+        gc.fillRect(300, y - 8, 10, 10);
+        gc.setFill(Color.BLACK);
+        gc.fillText("Waiting emergency patient", 316, y + 2);
     }
 
     // Draws one service point: circle, patient in service and waiting patients

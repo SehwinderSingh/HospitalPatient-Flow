@@ -20,6 +20,7 @@ import javafx.scene.layout.*;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
 
+import simu.framework.Clock;
 import simu.framework.Trace;
 import simu.framework.Trace.Level;
 import simu.model.HospitalStatus;
@@ -50,6 +51,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	// Shows a message if the user typed something wrong
 	private Label errorLabel;
 
+	// Shows a message when the simulation is finished
+	private Label finishedLabel;
+
+	// Shows how far the simulation has gone
+	private Label clockLabel;
+
 	// Buttons
 	private Button startButton;
 	private Button slowButton;
@@ -64,10 +71,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 	// Texts for the four service points
 	private Label[] servicePointStatus = new Label[4];
-
-	// Texts for the waiting areas
-	private Label emergencyWaitingStatus;
-	private Label nonEmergencyWaitingStatus;
 
 	// Texts for the statistics
 	private Label totalArrivalsLabel;
@@ -111,11 +114,16 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				// only start if the numbers are ok
 				if (inputsAreValid()) {
 
+					finishedLabel.setText("");
+
 					controller.startSimulation();
 
-					startButton.setDisable(true);
+					// the inputs can not be changed while it runs
+					setRunning(true);
 				}
 			});
+
+			startButton.setStyle("-fx-base: #2e8b57; -fx-font-weight: bold;");
 
 			slowButton = new Button("Slow down");
 
@@ -207,7 +215,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			GridPane grid = new GridPane();
 
-			grid.setAlignment(Pos.CENTER);
 			grid.setVgap(10);
 			grid.setHgap(5);
 
@@ -228,22 +235,71 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			grid.add(resultLabel, 0, 4);
 			grid.add(results, 1, 4);
 
-			// Add the buttons
-			grid.add(startButton, 0, 5);
-			grid.add(speedUpButton, 0, 6);
-			grid.add(slowButton, 1, 6);
-			grid.add(savedRunsButton, 0, 7);
+			// Title for the settings box
+			Label settingsTitle = new Label("Settings");
+
+			settingsTitle.setFont(
+					Font.font("Tahoma", FontWeight.BOLD, 16)
+			);
+
+			// Put the title and the inputs in one box with a border
+			VBox settingsBox = new VBox(10, settingsTitle, grid);
+
+			settingsBox.setPadding(new Insets(10));
+
+			settingsBox.setStyle(
+					"-fx-border-color: gray; " +
+							"-fx-border-radius: 5;"
+			);
+
+			// Speed buttons can only be used while it runs
+			speedUpButton.setDisable(true);
+			slowButton.setDisable(true);
+
+			// Start, speed up and slow down in one row
+			HBox buttonRow = new HBox(10, startButton, speedUpButton, slowButton);
 
 			errorLabel = new Label();
 			errorLabel.setTextFill(javafx.scene.paint.Color.RED);
 			errorLabel.setWrapText(true);
 			errorLabel.setMaxWidth(320);
-			grid.add(errorLabel, 0, 8, 2, 1);
+
+			finishedLabel = new Label();
+			finishedLabel.setTextFill(javafx.scene.paint.Color.GREEN);
+			finishedLabel.setFont(
+					Font.font("Tahoma", FontWeight.BOLD, 14)
+			);
+			finishedLabel.setWrapText(true);
+			finishedLabel.setMaxWidth(320);
+
+			// The whole left side
+			VBox leftPanel = new VBox(
+					15,
+					settingsBox,
+					buttonRow,
+					savedRunsButton,
+					finishedLabel,
+					errorLabel
+			);
 
 			// The hospital drawing
 
-			hospitalVisualisation = new HospitalVisualisation(540, 400);
+			hospitalVisualisation = new HospitalVisualisation(640, 480);
 			display = hospitalVisualisation;
+
+			// Text above the drawing that shows the time
+			clockLabel = new Label("Time: 0.0");
+
+			clockLabel.setFont(
+					Font.font("Tahoma", FontWeight.BOLD, 16)
+			);
+
+			// Time text and drawing under each other
+			VBox middlePanel = new VBox(
+					10,
+					clockLabel,
+					(Canvas) display
+			);
 
 			// Panel on the right side
 
@@ -310,30 +366,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 				servicePointsPanel.getChildren().add(servicePointBox);
 			}
-
-			// Waiting areas
-
-			Label waitingTitle = new Label("Waiting Areas");
-
-			waitingTitle.setFont(
-					Font.font("Tahoma", FontWeight.BOLD, 16)
-			);
-
-			emergencyWaitingStatus = new Label(
-					"Emergency Waiting Area: 0"
-			);
-
-			nonEmergencyWaitingStatus = new Label(
-					"Non-emergency Waiting Area: 0"
-			);
-
-			// Put the waiting area texts under each other
-			VBox waitingPanel = new VBox(
-					8,
-					waitingTitle,
-					emergencyWaitingStatus,
-					nonEmergencyWaitingStatus
-			);
 
 			// Statistics
 
@@ -402,7 +434,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hospitalPanel.getChildren().addAll(
 					hospitalTitle,
 					servicePointsPanel,
-					waitingPanel,
 					statisticsPanel
 			);
 
@@ -416,8 +447,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			// Add the three parts to the window
 			hBox.getChildren().addAll(
-					grid,
-					(Canvas) display,
+					leftPanel,
+					middlePanel,
 					hospitalPanel
 			);
 
@@ -509,8 +540,28 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 		this.results.setText(formatter.format(time));
 
+		// Show the end time above the drawing too
+		clockLabel.setText("Time: " + formatter.format(time) + " (finished)");
+
 		// Simulation has ended, a new one can be started
-		startButton.setDisable(false);
+		setRunning(false);
+
+		finishedLabel.setText("Simulation finished. Click \"Show saved results\" to compare runs.");
+	}
+
+	// Locks or unlocks the inputs and buttons
+	// running = true means the simulation is going on
+	private void setRunning(boolean running) {
+
+		startButton.setDisable(running);
+
+		time.setDisable(running);
+		delay.setDisable(running);
+		arrivalInterval.setDisable(running);
+		emergencyPercentage.setDisable(running);
+
+		speedUpButton.setDisable(!running);
+		slowButton.setDisable(!running);
 	}
 
 	// Returns the drawing
@@ -539,6 +590,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		// Update the hospital drawing
 		hospitalVisualisation.drawHospital(status);
 
+		// Show the current time and the end time
+		clockLabel.setText(
+				String.format("Time: %.1f / %.0f", Clock.getInstance().getTime(), getTime())
+		);
+
 		// Update the four service points
 		for (int i = 0; i < 4; i++) {
 
@@ -563,16 +619,6 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 							utilizations[i], averageServiceTimes[i], averageTimesHere[i])
 			);
 		}
-
-		// Update the emergency waiting area
-		emergencyWaitingStatus.setText(
-				"Emergency Waiting Area: " + waitingCounts[2]
-		);
-
-		// Update the non-emergency waiting area
-		nonEmergencyWaitingStatus.setText(
-				"Non-emergency Waiting Area: " + waitingCounts[3]
-		);
 
 		// Update the statistics
 
