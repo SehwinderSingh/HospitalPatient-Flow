@@ -13,12 +13,12 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
 
     // Names of the service points (same order as in MyEngine)
     private static final String[] NAMES = {
-            "Registration", "Triage", "Emergency", "Non-emergency"
+            "Registration", "Triage", "Emergency", "Non-emergency", "Lab"
     };
 
     // Centre point of each service point circle
-    private static final int[] X = {140, 310, 510, 510};
-    private static final int[] Y = {220, 220, 110, 330};
+    private static final int[] X = {140, 310, 510, 510, 650};
+    private static final int[] Y = {220, 220, 110, 330, 220};
 
     private static final int RADIUS = 32;
     private static final int MAX_SQUARES = 6;	// how many waiting patients are drawn
@@ -33,7 +33,7 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
     @Override
     public void clearDisplay() {
         drawBackground();
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             drawServicePoint(i, 0, 0);
         }
     }
@@ -52,7 +52,7 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
 
         drawBackground();
 
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             drawServicePoint(i, waiting[i], serving[i]);
         }
 
@@ -66,7 +66,7 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
 
     // Background, arrows and texts that do not change
     private void drawBackground() {
-        gc.setFill(Color.web("#f7fbff"));
+        gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, getWidth(), getHeight());
 
         gc.setStroke(Color.GRAY);
@@ -76,10 +76,10 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         gc.strokeLine(10, Y[0], X[0] - RADIUS, Y[0]);
         gc.strokeLine(X[0] + RADIUS, Y[0], X[1] - RADIUS, Y[1]);
 
-        // triage -> emergency and triage -> non-emergency
-        gc.strokeLine(X[1] + RADIUS, Y[1], X[2] - RADIUS - 80, Y[2]);
+        // triage -> emergency and triage -> non-emergency (straight lines with corners)
+        gc.strokeLine(X[1] + RADIUS, Y[1], X[2] - RADIUS - 80, Y[1]);
+        gc.strokeLine(X[2] - RADIUS - 80, Y[2], X[3] - RADIUS - 80, Y[3]);
         gc.strokeLine(X[2] - RADIUS - 80, Y[2], X[2] - RADIUS, Y[2]);
-        gc.strokeLine(X[1] + RADIUS, Y[1], X[3] - RADIUS - 80, Y[3]);
         gc.strokeLine(X[3] - RADIUS - 80, Y[3], X[3] - RADIUS, Y[3]);
 
         // treatment -> exit
@@ -91,6 +91,15 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         gc.fillText("Arrival", 10, Y[0] + 18);
         gc.fillText("Exit", getWidth() - 35, Y[2] - 8);
         gc.fillText("Exit", getWidth() - 35, Y[3] - 8);
+
+        // treatment -> lab, and lab -> exit
+        gc.setStroke(Color.GRAY);
+        gc.setLineWidth(2);
+        gc.strokeLine(X[4] - RADIUS - 28, Y[2], X[4] - RADIUS - 28, Y[3]);
+        gc.strokeLine(X[4] - RADIUS - 28, Y[4], X[4] - RADIUS, Y[4]);
+        gc.strokeLine(X[4] + RADIUS, Y[4], getWidth() - 10, Y[4]);
+        gc.setFill(Color.BLACK);
+        gc.fillText("Exit", getWidth() - 35, Y[4] - 8);
 
         // ambulance patients: straight from arrival to emergency (red line)
         gc.setStroke(Color.RED);

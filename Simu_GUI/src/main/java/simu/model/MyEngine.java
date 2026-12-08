@@ -51,6 +51,9 @@ public class MyEngine extends Engine {
 	// Chance that a patient is an emergency patient (0.0 - 1.0)
 	private double emergencyProbability;
 
+	// Chance that a patient needs lab tests after treatment
+	private static final double LAB_PROBABILITY = 0.4;
+
 	// Chance that an emergency patient comes by ambulance (0.0 - 1.0)
 	private double ambulanceProbability;
 
@@ -77,8 +80,8 @@ public class MyEngine extends Engine {
 
 		Customer.resetCounter();
 
-		// Create four service points for the hospital
-		servicePoints = new ServicePoint[4];
+		// Create five service points for the hospital
+		servicePoints = new ServicePoint[5];
 
 		// Service Point 1: Registration
 		servicePoints[0] = new ServicePoint(
@@ -106,6 +109,13 @@ public class MyEngine extends Engine {
 				new Normal(5, 3),
 				eventList,
 				EventType.DEP4
+		);
+
+		// Service Point 5: Lab tests (after treatment)
+		servicePoints[4] = new ServicePoint(
+				new Normal(8, 4),
+				eventList,
+				EventType.DEP5
 		);
 
 		// Create the patient arrival process
@@ -233,24 +243,8 @@ public class MyEngine extends Engine {
 				// Emergency treatment is completed
 				patient = servicePoints[2].removeQueue();
 
-				// Save the time the patient leaves
-				patient.setRemovalTime(
-						Clock.getInstance().getTime()
-				);
-
-				// Print the patient's results
-				patient.reportResults();
-
-				// Count the finished patient
-				completedPatients++;
-
-				// Count the finished emergency patient
-				emergencyCompletedPatients++;
-
-				// Add the patient's total time in the hospital
-				totalTimeInHospital +=
-						patient.getRemovalTime()
-								- patient.getArrivalTime();
+				// Some patients still need lab tests, the others go home
+				sendToLabOrExit(patient);
 
 				break;
 
@@ -260,27 +254,60 @@ public class MyEngine extends Engine {
 				// Non-emergency treatment is completed
 				patient = servicePoints[3].removeQueue();
 
-				// Save the time the patient leaves
-				patient.setRemovalTime(
-						Clock.getInstance().getTime()
-				);
+				// Some patients still need lab tests, the others go home
+				sendToLabOrExit(patient);
 
-				// Print the patient's results
-				patient.reportResults();
+				break;
 
-				// Count the finished patient
-				completedPatients++;
 
-				// Count the finished non-emergency patient
-				nonEmergencyCompletedPatients++;
+			case DEP5:
 
-				// Add the patient's total time in the hospital
-				totalTimeInHospital +=
-						patient.getRemovalTime()
-								- patient.getArrivalTime();
+				// Lab tests are completed, the patient goes home
+				patient = servicePoints[4].removeQueue();
+
+				patientLeaves(patient);
 
 				break;
 		}
+	}
+
+
+	// After treatment: 40 % of patients go to the lab, the others leave
+	private void sendToLabOrExit(Customer patient) {
+
+		if (Math.random() < LAB_PROBABILITY) {
+
+			System.out.println("Patient " + patient.getId() + " goes to the Lab for tests");
+
+			servicePoints[4].addQueue(patient);
+
+		} else {
+
+			patientLeaves(patient);
+		}
+	}
+
+
+	// The patient leaves the hospital: save the time and count the patient
+	private void patientLeaves(Customer patient) {
+
+		// Save the time the patient leaves
+		patient.setRemovalTime(Clock.getInstance().getTime());
+
+		// Print the patient's results
+		patient.reportResults();
+
+		// Count the finished patient
+		completedPatients++;
+
+		if (patient.isEmergency()) {
+			emergencyCompletedPatients++;
+		} else {
+			nonEmergencyCompletedPatients++;
+		}
+
+		// Add the patient's total time in the hospital
+		totalTimeInHospital += patient.getRemovalTime() - patient.getArrivalTime();
 	}
 
 
@@ -323,12 +350,12 @@ public class MyEngine extends Engine {
 	// Collects the current numbers and sends them to the window
 	private void updateHospitalStatus() {
 
-		int[] queueSizes = new int[4];
-		int[] waitingCounts = new int[4];
-		int[] currentPatientIds = new int[4];
+		int[] queueSizes = new int[5];
+		int[] waitingCounts = new int[5];
+		int[] currentPatientIds = new int[5];
 
 		// Read the status of each service point
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 5; i++) {
 
 			// Get the total number of patients in the queue
 			queueSizes[i] = servicePoints[i].getQueueSize();
@@ -359,11 +386,11 @@ public class MyEngine extends Engine {
 
 		// Results of each service point
 		double time = Clock.getInstance().getTime();
-		double[] utilizations = new double[4];
-		double[] averageServiceTimes = new double[4];
-		double[] averageTimesHere = new double[4];
+		double[] utilizations = new double[5];
+		double[] averageServiceTimes = new double[5];
+		double[] averageTimesHere = new double[5];
 
-		for (int i = 0; i < 4; i++) {
+		for (int i = 0; i < 5; i++) {
 			utilizations[i] = servicePoints[i].getUtilization(time);
 			averageServiceTimes[i] = servicePoints[i].getAverageServiceTime();
 			averageTimesHere[i] = servicePoints[i].getAverageTimeHere();
@@ -434,7 +461,8 @@ public class MyEngine extends Engine {
 				round(servicePoints[2].getUtilization(time)),
 				round(servicePoints[3].getUtilization(time)),
 				ambulanceProbability * 100,
-				directPatients
+				directPatients,
+				round(servicePoints[4].getUtilization(time))
 		);
 
 		new SimulationRunDao().persist(run);

@@ -91,7 +91,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private HospitalVisualisation hospitalVisualisation;
 
 	// Texts for the four service points
-	private Label[] servicePointStatus = new Label[4];
+	private Label[] servicePointStatus = new Label[5];
 
 	// Texts for the statistics
 	private Label totalArrivalsLabel;
@@ -358,7 +358,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			// The hospital drawing
 
-			hospitalVisualisation = new HospitalVisualisation(640, 480);
+			hospitalVisualisation = new HospitalVisualisation(750, 480);
 			display = hospitalVisualisation;
 
 			// Text above the drawing that shows the time
@@ -397,14 +397,15 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"1. Registration",
 					"2. Triage",
 					"3. Emergency Treatment",
-					"4. Non-emergency Treatment"
+					"4. Non-emergency Treatment",
+					"5. Lab Tests"
 			};
 
 			// Box for the four service points
 			VBox servicePointsPanel = new VBox(10);
 
 			// Make a box for each service point
-			for (int i = 0; i < 4; i++) {
+			for (int i = 0; i < 5; i++) {
 
 				Label title = new Label(servicePointNames[i]);
 
@@ -492,7 +493,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			// Put the statistics under each other
 			VBox statisticsPanel = new VBox(
-					8,
+					4,
 					statisticsTitle,
 					totalArrivalsLabel,
 					emergencyPatientsLabel,
@@ -525,8 +526,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hBox.setSpacing(15);
 			hBox.setAlignment(Pos.TOP_LEFT);
 
-			// Light blue background for the whole window
-			hBox.setStyle("-fx-background-color: #e8f0f7;");
+			// White background for the whole window
+			hBox.setStyle("-fx-background-color: white;");
 
 			// Add the three parts to the window
 			hBox.getChildren().addAll(
@@ -702,8 +703,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				String.format("Time: %.1f / %.0f", Clock.getInstance().getTime(), getTime())
 		);
 
-		// Update the four service points
-		for (int i = 0; i < 4; i++) {
+		// Update the five service points
+		for (int i = 0; i < 5; i++) {
 
 			// Is someone being served
 			String servingPatient;
@@ -804,6 +805,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		table.getColumns().add(createColumn("Non-emerg. busy %", "nonEmergencyUtilization"));
 		table.getColumns().add(createColumn("Ambulance %", "ambulancePercentage"));
 		table.getColumns().add(createColumn("Direct", "directPatients"));
+		table.getColumns().add(createColumn("Lab busy %", "labUtilization"));
 
 		table.getItems().addAll(runs);
 
