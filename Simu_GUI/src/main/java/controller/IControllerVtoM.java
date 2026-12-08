@@ -6,4 +6,7 @@ public interface IControllerVtoM {
 	public void increaseSpeed();
 	public void decreaseSpeed();
 	public void showSavedRuns();
+	public void pauseSimulation();
+	public void resumeSimulation();
+	public void stopSimulation();
 }

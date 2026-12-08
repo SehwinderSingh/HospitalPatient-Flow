@@ -51,6 +51,10 @@ public class MyEngine extends Engine {
 	// Chance that a patient is an emergency patient (0.0 - 1.0)
 	private double emergencyProbability;
 
+	// True when the user pressed Pause
+	// volatile because the button and the simulation run in different threads
+	private volatile boolean paused = false;
+
 
 	// Constructor
 	public MyEngine(IControllerMtoV controller, double arrivalInterval, double emergencyProbability) {
@@ -262,6 +266,34 @@ public class MyEngine extends Engine {
 	protected void afterServicePoints() {
 
 		updateHospitalStatus();
+
+		// If paused, wait here until the user presses Resume or Stop
+		while (paused) {
+			try {
+				sleep(100);
+			} catch (InterruptedException e) {
+				e.printStackTrace();
+			}
+		}
+	}
+
+
+	// Pause or continue the simulation
+	@Override
+	public void setPaused(boolean paused) {
+
+		this.paused = paused;
+	}
+
+
+	// Stop early: we make the current time the end time,
+	// so the loop ends and the results are still saved
+	@Override
+	public void stopSimulation() {
+
+		setSimulationTime(Clock.getInstance().getTime());
+
+		paused = false;
 	}
 
 

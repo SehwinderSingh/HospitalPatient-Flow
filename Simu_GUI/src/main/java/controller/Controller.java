@@ -45,6 +45,24 @@ public class Controller implements IControllerVtoM, IControllerMtoV {
 		engine.setDelay((long) (engine.getDelay() * 1.10));
 	}
 
+	// Pauses the simulation
+	@Override
+	public void pauseSimulation() {
+		engine.setPaused(true);
+	}
+
+	// Continues the simulation after a pause
+	@Override
+	public void resumeSimulation() {
+		engine.setPaused(false);
+	}
+
+	// Ends the simulation early
+	@Override
+	public void stopSimulation() {
+		engine.stopSimulation();
+	}
+
 	// Gets the saved runs from the database and shows them
 	@Override
 	public void showSavedRuns() {

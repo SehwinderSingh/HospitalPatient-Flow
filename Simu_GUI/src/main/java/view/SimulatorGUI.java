@@ -62,9 +62,26 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	private Button slowButton;
 	private Button speedUpButton;
 	private Button savedRunsButton;
+	private Button pauseButton;
+	private Button stopButton;
+
+	// Remembers if the simulation is paused or was stopped by the user
+	private boolean isPaused = false;
+	private boolean stoppedByUser = false;
 
 	// The drawing area
 	private IVisualisation display;
+
+	// Look of the boxes: white with a light red border
+	private static final String BOX_STYLE =
+			"-fx-background-color: white; " +
+			"-fx-background-radius: 5; " +
+			"-fx-border-color: #f4b6b6; " +
+			"-fx-border-radius: 5;";
+
+	// Light red colour for the titles
+	private static final javafx.scene.paint.Color TITLE_COLOR =
+			javafx.scene.paint.Color.web("#d9534f");
 
 	// The same drawing, so we can call drawHospital()
 	private HospitalVisualisation hospitalVisualisation;
@@ -115,6 +132,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 				if (inputsAreValid()) {
 
 					finishedLabel.setText("");
+					stoppedByUser = false;
 
 					controller.startSimulation();
 
@@ -132,6 +150,34 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			speedUpButton = new Button("Speed up");
 
 			speedUpButton.setOnAction(e -> controller.increaseSpeed());
+
+			// Pause button: pauses, then the same button continues
+			pauseButton = new Button("Pause");
+
+			pauseButton.setOnAction(e -> {
+
+				if (isPaused) {
+					controller.resumeSimulation();
+					pauseButton.setText("Pause");
+					finishedLabel.setText("");
+					isPaused = false;
+				} else {
+					controller.pauseSimulation();
+					pauseButton.setText("Resume");
+					finishedLabel.setText("Paused. Press Resume to continue.");
+					isPaused = true;
+				}
+			});
+
+			// Stop button: ends the run now, the results so far are saved
+			stopButton = new Button("Stop");
+
+			stopButton.setStyle("-fx-base: #c0392b; -fx-font-weight: bold;");
+
+			stopButton.setOnAction(e -> {
+				stoppedByUser = true;
+				controller.stopSimulation();
+			});
 
 			savedRunsButton = new Button("Show saved results");
 
@@ -238,6 +284,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			// Title for the settings box
 			Label settingsTitle = new Label("Settings");
 
+			settingsTitle.setTextFill(TITLE_COLOR);
+
 			settingsTitle.setFont(
 					Font.font("Tahoma", FontWeight.BOLD, 16)
 			);
@@ -247,17 +295,19 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			settingsBox.setPadding(new Insets(10));
 
-			settingsBox.setStyle(
-					"-fx-border-color: gray; " +
-							"-fx-border-radius: 5;"
-			);
+			settingsBox.setStyle(BOX_STYLE);
 
-			// Speed buttons can only be used while it runs
+			// These buttons can only be used while it runs
 			speedUpButton.setDisable(true);
 			slowButton.setDisable(true);
+			pauseButton.setDisable(true);
+			stopButton.setDisable(true);
 
 			// Start, speed up and slow down in one row
 			HBox buttonRow = new HBox(10, startButton, speedUpButton, slowButton);
+
+			// Pause and stop in the next row
+			HBox pauseStopRow = new HBox(10, pauseButton, stopButton);
 
 			errorLabel = new Label();
 			errorLabel.setTextFill(javafx.scene.paint.Color.RED);
@@ -277,6 +327,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					15,
 					settingsBox,
 					buttonRow,
+					pauseStopRow,
 					savedRunsButton,
 					finishedLabel,
 					errorLabel
@@ -312,6 +363,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			// Title of the panel
 			Label hospitalTitle = new Label("Hospital Status");
 
+			hospitalTitle.setTextFill(TITLE_COLOR);
+
 			hospitalTitle.setFont(
 					Font.font("Tahoma", FontWeight.BOLD, 20)
 			);
@@ -331,6 +384,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			for (int i = 0; i < 4; i++) {
 
 				Label title = new Label(servicePointNames[i]);
+
+				title.setTextFill(TITLE_COLOR);
 
 				title.setFont(
 						Font.font("Tahoma", FontWeight.BOLD, 14)
@@ -359,10 +414,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 				servicePointBox.setPadding(new Insets(8));
 
-				servicePointBox.setStyle(
-						"-fx-border-color: gray; " +
-								"-fx-border-radius: 5;"
-				);
+				servicePointBox.setStyle(BOX_STYLE);
 
 				servicePointsPanel.getChildren().add(servicePointBox);
 			}
@@ -370,6 +422,8 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			// Statistics
 
 			Label statisticsTitle = new Label("Hospital Statistics");
+
+			statisticsTitle.setTextFill(TITLE_COLOR);
 
 			statisticsTitle.setFont(
 					Font.font("Tahoma", FontWeight.BOLD, 16)
@@ -424,10 +478,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 			statisticsPanel.setPadding(new Insets(10));
 
-			statisticsPanel.setStyle(
-					"-fx-border-color: gray; " +
-							"-fx-border-radius: 5;"
-			);
+			statisticsPanel.setStyle(BOX_STYLE);
 
 			// Put the right side panels together
 
@@ -444,6 +495,9 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 			hBox.setPadding(new Insets(15, 12, 15, 12));
 			hBox.setSpacing(15);
 			hBox.setAlignment(Pos.TOP_LEFT);
+
+			// Light blue background for the whole window
+			hBox.setStyle("-fx-background-color: #e8f0f7;");
 
 			// Add the three parts to the window
 			hBox.getChildren().addAll(
@@ -546,7 +600,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		// Simulation has ended, a new one can be started
 		setRunning(false);
 
-		finishedLabel.setText("Simulation finished. Click \"Show saved results\" to compare runs.");
+		if (stoppedByUser) {
+			finishedLabel.setText("Simulation stopped early. The results so far are saved.");
+		} else {
+			finishedLabel.setText("Simulation finished. Click \"Show saved results\" to compare runs.");
+		}
 	}
 
 	// Locks or unlocks the inputs and buttons
@@ -562,6 +620,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 
 		speedUpButton.setDisable(!running);
 		slowButton.setDisable(!running);
+		pauseButton.setDisable(!running);
+		stopButton.setDisable(!running);
+
+		// a new run always starts unpaused
+		isPaused = false;
+		pauseButton.setText("Pause");
 	}
 
 	// Returns the drawing

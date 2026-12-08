@@ -66,7 +66,7 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
 
     // Background, arrows and texts that do not change
     private void drawBackground() {
-        gc.setFill(Color.WHITE);
+        gc.setFill(Color.web("#f7fbff"));
         gc.fillRect(0, 0, getWidth(), getHeight());
 
         gc.setStroke(Color.GRAY);
