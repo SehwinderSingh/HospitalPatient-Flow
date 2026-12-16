@@ -1,4 +1,3 @@
-
 package simu.model;
 
 import controller.IControllerMtoV;
@@ -11,61 +10,72 @@ import simu.framework.Clock;
 import simu.framework.Engine;
 import simu.framework.Event;
 
-// The engine of our hospital simulation
+/**
+ * The engine of our hospital simulation.
+ * It creates the five service points (Registration, Triage, Emergency
+ * Treatment, Non-emergency Treatment and Lab tests), moves the patients
+ * between them, counts the results and saves them to the database when the
+ * simulation ends.
+ */
 public class MyEngine extends Engine {
 
-	// Creates new patients
+	/** Creates new patients */
 	private ArrivalProcess arrivalProcess;
 
-	// Numbers we count during the simulation
-
-	// Stores the total number of patients who have arrived
+	/** Stores the total number of patients who have arrived */
 	private int totalArrivals = 0;
 
-	// Stores the total number of emergency patients
+	/** Stores the total number of emergency patients */
 	private int emergencyPatients = 0;
 
-	// Stores the total number of non-emergency patients
+	/** Stores the total number of non-emergency patients */
 	private int nonEmergencyPatients = 0;
 
-	// Stores the total number of patients who completed treatment
+	/** Stores the total number of patients who completed treatment */
 	private int completedPatients = 0;
 
-	// Stores the number of emergency patients who completed treatment
+	/** Stores the number of emergency patients who completed treatment */
 	private int emergencyCompletedPatients = 0;
 
-	// Stores the number of non-emergency patients who completed treatment
+	/** Stores the number of non-emergency patients who completed treatment */
 	private int nonEmergencyCompletedPatients = 0;
 
-	// Stores the total time spent in the hospital by completed patients
+	/** Stores the total time spent in the hospital by completed patients */
 	private double totalTimeInHospital = 0;
 
-	// Numbers the user typed in the window
-
-	// How long the simulation runs
+	/** How long the simulation runs (typed in by the user) */
 	private double simulationTime;
 
-	// Average time between two patients arriving
+	/** Average time between two patients arriving (typed in by the user) */
 	private double arrivalInterval;
 
-	// Chance that a patient is an emergency patient (0.0 - 1.0)
+	/** Chance that a patient is an emergency patient (0.0 - 1.0) */
 	private double emergencyProbability;
 
-	// Chance that a patient needs lab tests after treatment
+	/** Chance that a patient needs lab tests after treatment */
 	private static final double LAB_PROBABILITY = 0.4;
 
-	// Chance that an emergency patient comes by ambulance (0.0 - 1.0)
+	/** Chance that an emergency patient comes by ambulance (0.0 - 1.0) */
 	private double ambulanceProbability;
 
-	// How many patients went directly to emergency treatment
+	/** How many patients went directly to emergency treatment */
 	private int directPatients = 0;
 
-	// True when the user pressed Pause
-	// volatile because the button and the simulation run in different threads
+	/**
+	 * True when the user pressed Pause.
+	 * volatile because the button and the simulation run in different threads.
+	 */
 	private volatile boolean paused = false;
 
 
-	// Constructor
+	/**
+	 * Creates the engine with the user's inputs and makes the five service points.
+	 *
+	 * @param controller the controller that gets the updates for the window
+	 * @param arrivalInterval average time between two arriving patients
+	 * @param emergencyProbability chance that a patient is an emergency patient (0.0 - 1.0)
+	 * @param ambulanceProbability chance that an emergency patient comes by ambulance (0.0 - 1.0)
+	 */
 	public MyEngine(IControllerMtoV controller, double arrivalInterval, double emergencyProbability,
 					double ambulanceProbability) {
 
@@ -127,7 +137,9 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Runs once at the start
+	/**
+	 * Runs once at the start: schedules the first patient arrival.
+	 */
 	@Override
 	protected void initialization() {
 
@@ -136,7 +148,13 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Handles each event when its time comes
+	/**
+	 * Handles each event when its time comes.
+	 * ARR1 creates a new patient, DEP1 - DEP5 move the patient to the next
+	 * service point or out of the hospital.
+	 *
+	 * @param t the event to handle
+	 */
 	@Override
 	protected void runEvent(Event t) {
 
@@ -272,7 +290,11 @@ public class MyEngine extends Engine {
 	}
 
 
-	// After treatment: 40 % of patients go to the lab, the others leave
+	/**
+	 * After treatment: 40 % of patients go to the lab, the others leave.
+	 *
+	 * @param patient the patient whose treatment is finished
+	 */
 	private void sendToLabOrExit(Customer patient) {
 
 		if (Math.random() < LAB_PROBABILITY) {
@@ -288,7 +310,11 @@ public class MyEngine extends Engine {
 	}
 
 
-	// The patient leaves the hospital: save the time and count the patient
+	/**
+	 * The patient leaves the hospital: save the time and count the patient.
+	 *
+	 * @param patient the patient who leaves
+	 */
 	private void patientLeaves(Customer patient) {
 
 		// Save the time the patient leaves
@@ -311,7 +337,10 @@ public class MyEngine extends Engine {
 	}
 
 
-	// After each step, update the window
+	/**
+	 * After each step, updates the window.
+	 * If the simulation is paused, waits here until the user presses Resume or Stop.
+	 */
 	@Override
 	protected void afterServicePoints() {
 
@@ -328,7 +357,11 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Pause or continue the simulation
+	/**
+	 * Pauses or continues the simulation.
+	 *
+	 * @param paused true to pause, false to continue
+	 */
 	@Override
 	public void setPaused(boolean paused) {
 
@@ -336,8 +369,10 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Stop early: we make the current time the end time,
-	// so the loop ends and the results are still saved
+	/**
+	 * Stops early: we make the current time the end time,
+	 * so the loop ends and the results are still saved.
+	 */
 	@Override
 	public void stopSimulation() {
 
@@ -347,7 +382,10 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Collects the current numbers and sends them to the window
+	/**
+	 * Collects the current numbers of all service points and the hospital
+	 * into a HospitalStatus object and sends it to the window.
+	 */
 	private void updateHospitalStatus() {
 
 		int[] queueSizes = new int[5];
@@ -421,7 +459,12 @@ public class MyEngine extends Engine {
 	}
 
 
-	// We also keep the simulation time here, so we can save it with the results
+	/**
+	 * Sets the end time of the simulation.
+	 * We also keep the simulation time here, so we can save it with the results.
+	 *
+	 * @param time the end time of the simulation
+	 */
 	@Override
 	public void setSimulationTime(double time) {
 
@@ -431,8 +474,10 @@ public class MyEngine extends Engine {
 	}
 
 
-	// When the simulation ends: save the inputs and results to the database
-	// and show the end time in the GUI
+	/**
+	 * When the simulation ends: saves the inputs and results to the database
+	 * and shows the end time in the window.
+	 */
 	@Override
 	protected void results() {
 
@@ -471,7 +516,12 @@ public class MyEngine extends Engine {
 	}
 
 
-	// Rounds a number to 2 decimals
+	/**
+	 * Rounds a number to 2 decimals.
+	 *
+	 * @param value the number to round
+	 * @return the number with 2 decimals
+	 */
 	private double round(double value) {
 		return Math.round(value * 100) / 100.0;
 	}

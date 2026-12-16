@@ -7,10 +7,16 @@ import java.sql.*;
 import java.util.ArrayList;
 import java.util.List;
 
-// Saves simulation runs to the database and reads them back
+/**
+ * Saves simulation runs to the database and reads them back (DAO = data access object).
+ */
 public class SimulationRunDao {
 
-	// Gets all saved runs, the newest one first
+	/**
+	 * Gets all saved runs, the newest one first.
+	 *
+	 * @return list of saved runs, empty if there is no database connection
+	 */
 	public List<SimulationRun> getAllRuns() {
 		List<SimulationRun> runs = new ArrayList<>();
 		Connection conn = MariaDbConnection.getConnection();
@@ -56,7 +62,11 @@ public class SimulationRunDao {
 		return runs;
 	}
 
-	// Saves one run (the database gives it the id)
+	/**
+	 * Saves one run (the database gives it the id).
+	 *
+	 * @param run the run to save
+	 */
 	public void persist(SimulationRun run) {
 		Connection conn = MariaDbConnection.getConnection();
 		if (conn == null) {

@@ -1,54 +1,85 @@
-
 package simu.framework;
 
 import controller.IControllerMtoV;
 import simu.model.ServicePoint;
 
+/**
+ * The base of the simulation engine. It runs in its own thread and uses the
+ * three-phase method: move the clock to the next event (A), handle the events
+ * of that moment (B) and start new services where possible (C).
+ * MyEngine fills in the parts that belong to our hospital.
+ */
 public abstract class Engine extends Thread implements IEngine {
 
-	private double simulationTime = 0; // Time when the simulation will stop
+	/** Time when the simulation will stop */
+	private double simulationTime = 0;
+
+	/** Pause between two steps in milliseconds (speed of the animation) */
 	private long delay = 0;
 
-	private Clock clock; // Reference to the simulation clock
+	/** Reference to the simulation clock */
+	private Clock clock;
 
+	/** The list of future events */
 	protected EventList eventList;
+
+	/** The service points of the model (created in MyEngine) */
 	protected ServicePoint[] servicePoints;
+
+	/** The controller that passes the results to the window */
 	protected IControllerMtoV controller;
 
-	// Constructor
+	/**
+	 * Creates the engine. The service points are created in the MyEngine class.
+	 *
+	 * @param controller the controller that gets the updates for the window
+	 */
 	public Engine(IControllerMtoV controller) {
 
 		this.controller = controller;
 
 		clock = Clock.getInstance();
+
 		eventList = new EventList();
 
 		// Service points are created in the MyEngine class
 	}
 
-
-	// Sets the maximum simulation time
+	/**
+	 * Sets the maximum simulation time.
+	 *
+	 * @param time the end time of the simulation
+	 */
 	@Override
 	public void setSimulationTime(double time) {
 		simulationTime = time;
 	}
 
-
-	// Sets the delay between simulation iterations
+	/**
+	 * Sets the delay between simulation steps.
+	 *
+	 * @param time the delay in milliseconds
+	 */
 	@Override
 	public void setDelay(long time) {
 		this.delay = time;
 	}
 
-
-	// Returns the current simulation delay
+	/**
+	 * Returns the current simulation delay.
+	 *
+	 * @return the delay in milliseconds
+	 */
 	@Override
 	public long getDelay() {
 		return delay;
 	}
 
-
-	// Main simulation thread
+	/**
+	 * The main loop of the simulation thread.
+	 * Repeats the A, B and C phases until the simulation time is reached
+	 * and then shows the results.
+	 */
 	@Override
 	public void run() {
 
@@ -81,8 +112,9 @@ public abstract class Engine extends Thread implements IEngine {
 		results();
 	}
 
-
-	// Processes all events scheduled at the current time
+	/**
+	 * B phase: handles all events that happen at the current time.
+	 */
 	private void runBEvents() {
 
 		while (eventList.getNextTime() == clock.getTime()) {
@@ -90,8 +122,9 @@ public abstract class Engine extends Thread implements IEngine {
 		}
 	}
 
-
-	// Checks whether service points can start serving patients
+	/**
+	 * C phase: checks whether service points can start serving patients.
+	 */
 	private void tryCEvents() {
 
 		for (ServicePoint p : servicePoints) {
@@ -102,20 +135,28 @@ public abstract class Engine extends Thread implements IEngine {
 		}
 	}
 
-
-	// Hook method for subclasses to update the View
+	/**
+	 * Hook method for subclasses to update the View after each step.
+	 * Subclasses can override this method.
+	 */
 	protected void afterServicePoints() {
 		// Subclasses can override this method
 	}
 
-
-	// Returns the time of the next scheduled event
+	/**
+	 * Returns the time of the next scheduled event.
+	 *
+	 * @return time of the next event
+	 */
 	private double currentTime() {
 		return eventList.getNextTime();
 	}
 
-
-	// Checks whether the simulation should continue
+	/**
+	 * Checks whether the simulation should continue.
+	 *
+	 * @return true if the clock has not reached the simulation time yet
+	 */
 	private boolean simulate() {
 
 		Trace.out(
@@ -126,8 +167,10 @@ public abstract class Engine extends Thread implements IEngine {
 		return clock.getTime() < simulationTime;
 	}
 
-
-	// Adds a real-time delay between simulation iterations
+	/**
+	 * Waits for the delay time between simulation steps,
+	 * so the user can follow the animation.
+	 */
 	private void delay() {
 
 		Trace.out(
@@ -142,11 +185,20 @@ public abstract class Engine extends Thread implements IEngine {
 		}
 	}
 
-
-	// Methods implemented by the MyEngine subclass
+	/**
+	 * Things to do before the simulation starts (implemented in MyEngine).
+	 */
 	protected abstract void initialization();
 
+	/**
+	 * Handles one B event (implemented in MyEngine).
+	 *
+	 * @param t the event to handle
+	 */
 	protected abstract void runEvent(Event t);
 
+	/**
+	 * Things to do when the simulation ends (implemented in MyEngine).
+	 */
 	protected abstract void results();
 }

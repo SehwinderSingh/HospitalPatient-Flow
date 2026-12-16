@@ -26,85 +26,136 @@ import simu.framework.Trace.Level;
 import simu.model.HospitalStatus;
 import entity.SimulationRun;
 
-// The main window of the simulator
+/**
+ * The main window of the simulator (the view).
+ * The left side has the settings and buttons, the middle has the hospital
+ * drawing and the right side shows the status of each service point and the
+ * hospital statistics.
+ */
 public class SimulatorGUI extends Application implements ISimulatorUI {
 
-	// The controller that runs the simulation for us
+	/** The controller that runs the simulation for us */
 	private IControllerVtoM controller;
 
-	// Boxes for the user's numbers and the result text
+	/** Box for the simulation time */
 	private TextField time;
+
+	/** Box for the delay */
 	private TextField delay;
+
+	/** Shows the total time when the run ends */
 	private Label results;
 
+	/** Text before the simulation time box */
 	private Label timeLabel;
+
+	/** Text before the delay box */
 	private Label delayLabel;
+
+	/** The "Total time:" text */
 	private Label resultLabel;
 
-	// Boxes for the arrival interval and emergency %
+	/** Box for the average time between arrivals */
 	private TextField arrivalInterval;
+
+	/** Box for the emergency % */
 	private TextField emergencyPercentage;
 
+	/** Text before the arrival interval box */
 	private Label arrivalIntervalLabel;
+
+	/** Text before the emergency % box */
 	private Label emergencyPercentageLabel;
 
-	// Box for how many emergency patients come by ambulance
+	/** Box for how many emergency patients come by ambulance */
 	private TextField ambulancePercentage;
+
+	/** Text before the ambulance % box */
 	private Label ambulancePercentageLabel;
 
-	// Shows a message if the user typed something wrong
+	/** Shows a message if the user typed something wrong */
 	private Label errorLabel;
 
-	// Shows a message when the simulation is finished
+	/** Shows a message when the simulation is finished */
 	private Label finishedLabel;
 
-	// Shows how far the simulation has gone
+	/** Shows how far the simulation has gone */
 	private Label clockLabel;
 
-	// Buttons
+	/** Button that starts the simulation */
 	private Button startButton;
+
+	/** Button that makes the simulation slower */
 	private Button slowButton;
+
+	/** Button that makes the simulation faster */
 	private Button speedUpButton;
+
+	/** Button that opens the saved results */
 	private Button savedRunsButton;
+
+	/** Button that pauses and continues the simulation */
 	private Button pauseButton;
+
+	/** Button that ends the simulation early */
 	private Button stopButton;
 
-	// Remembers if the simulation is paused or was stopped by the user
+	/** True when the simulation is paused */
 	private boolean isPaused = false;
+
+	/** True when the user pressed Stop */
 	private boolean stoppedByUser = false;
 
-	// The drawing area
+	/** The drawing area */
 	private IVisualisation display;
 
-	// Look of the boxes: white with a light red border
+	/** Look of the boxes: white with a light red border */
 	private static final String BOX_STYLE =
 			"-fx-background-color: white; " +
 			"-fx-background-radius: 5; " +
 			"-fx-border-color: #f4b6b6; " +
 			"-fx-border-radius: 5;";
 
-	// Light red colour for the titles
+	/** Light red colour for the titles */
 	private static final javafx.scene.paint.Color TITLE_COLOR =
 			javafx.scene.paint.Color.web("#d9534f");
 
-	// The same drawing, so we can call drawHospital()
+	/** The same drawing, so we can call drawHospital() */
 	private HospitalVisualisation hospitalVisualisation;
 
-	// Texts for the four service points
+	/** Texts for the five service points */
 	private Label[] servicePointStatus = new Label[5];
 
-	// Texts for the statistics
+	/** Statistics text: total arrivals */
 	private Label totalArrivalsLabel;
+
+	/** Statistics text: emergency patients */
 	private Label emergencyPatientsLabel;
+
+	/** Statistics text: ambulance patients */
 	private Label directPatientsLabel;
+
+	/** Statistics text: non-emergency patients */
 	private Label nonEmergencyPatientsLabel;
+
+	/** Statistics text: completed patients */
 	private Label completedPatientsLabel;
+
+	/** Statistics text: completed emergency patients */
 	private Label emergencyCompletedPatientsLabel;
+
+	/** Statistics text: completed non-emergency patients */
 	private Label nonEmergencyCompletedPatientsLabel;
+
+	/** Statistics text: patients still in the hospital */
 	private Label patientsStillInHospitalLabel;
+
+	/** Statistics text: average time in the hospital */
 	private Label averageTimeLabel;
 
-	// Runs before the window opens and creates the controller
+	/**
+	 * Runs before the window opens and creates the controller.
+	 */
 	@Override
 	public void init() {
 
@@ -113,7 +164,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		controller = new Controller(this);
 	}
 
-	// Builds the window and shows it
+	/**
+	 * Builds the window and shows it.
+	 *
+	 * @param primaryStage the main window
+	 */
 	@Override
 	public void start(Stage primaryStage) {
 
@@ -392,7 +447,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					Font.font("Tahoma", FontWeight.BOLD, 20)
 			);
 
-			// Names of the four service points
+			// Names of the five service points
 			String[] servicePointNames = {
 					"1. Registration",
 					"2. Triage",
@@ -401,7 +456,7 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 					"5. Lab Tests"
 			};
 
-			// Box for the four service points
+			// Box for the five service points
 			VBox servicePointsPanel = new VBox(10);
 
 			// Make a box for each service point
@@ -552,8 +607,12 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 
-	// Checks that all the boxes have sensible numbers.
-	// If something is wrong we show a red message and do not start.
+	/**
+	 * Checks that all the boxes have sensible numbers.
+	 * If something is wrong we show a red message and do not start.
+	 *
+	 * @return true if all the numbers are ok
+	 */
 	private boolean inputsAreValid() {
 
 		try {
@@ -594,42 +653,66 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		return true;
 	}
 
-	// Returns the simulation time entered by the user
+	/**
+	 * Returns the simulation time entered by the user.
+	 *
+	 * @return simulation time
+	 */
 	@Override
 	public double getTime() {
 
 		return Double.parseDouble(time.getText());
 	}
 
-	// Returns the delay entered by the user
+	/**
+	 * Returns the delay entered by the user.
+	 *
+	 * @return delay in milliseconds
+	 */
 	@Override
 	public long getDelay() {
 
 		return Long.parseLong(delay.getText());
 	}
 
-	// Returns the average time between arrivals entered by the user
+	/**
+	 * Returns the average time between arrivals entered by the user.
+	 *
+	 * @return arrival interval
+	 */
 	@Override
 	public double getArrivalInterval() {
 
 		return Double.parseDouble(arrivalInterval.getText());
 	}
 
-	// Returns the emergency % typed by the user
+	/**
+	 * Returns the emergency % typed by the user.
+	 *
+	 * @return emergency patients in percent
+	 */
 	@Override
 	public double getEmergencyPercentage() {
 
 		return Double.parseDouble(emergencyPercentage.getText());
 	}
 
-	// Returns the ambulance % typed by the user
+	/**
+	 * Returns the ambulance % typed by the user.
+	 *
+	 * @return ambulance patients in percent
+	 */
 	@Override
 	public double getAmbulancePercentage() {
 
 		return Double.parseDouble(ambulancePercentage.getText());
 	}
 
-	// Shows the end time
+	/**
+	 * Shows the end time and a message that the run is finished.
+	 *
+	 * @param time the time when the simulation ended
+	 */
 	@Override
 	public void setEndingTime(double time) {
 
@@ -650,8 +733,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		}
 	}
 
-	// Locks or unlocks the inputs and buttons
-	// running = true means the simulation is going on
+	/**
+	 * Locks or unlocks the inputs and buttons.
+	 *
+	 * @param running true means the simulation is going on
+	 */
 	private void setRunning(boolean running) {
 
 		startButton.setDisable(running);
@@ -672,7 +758,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		pauseButton.setText("Pause");
 	}
 
-	// Returns the drawing
+	/**
+	 * Returns the drawing.
+	 *
+	 * @return the hospital drawing
+	 */
 	@Override
 	public IVisualisation getVisualisation() {
 
@@ -680,7 +770,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 
-	// Updates everything on the right side and the drawing
+	/**
+	 * Updates everything on the right side and the drawing.
+	 *
+	 * @param status the latest numbers of the hospital
+	 */
 	@Override
 	public void updateHospitalDisplay(HospitalStatus status) {
 
@@ -783,7 +877,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 
-	// Opens a new window with a table of all saved runs
+	/**
+	 * Opens a new window with a table of all saved runs.
+	 *
+	 * @param runs the saved runs, newest first
+	 */
 	@Override
 	public void showSavedRuns(List<SimulationRun> runs) {
 
@@ -830,7 +928,13 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 		stage.show();
 	}
 
-	// Makes one column for the table
+	/**
+	 * Makes one column for the saved results table.
+	 *
+	 * @param title the column title
+	 * @param field the name of the SimulationRun field shown in the column
+	 * @return the column
+	 */
 	private TableColumn<SimulationRun, Object> createColumn(String title, String field) {
 
 		TableColumn<SimulationRun, Object> column = new TableColumn<>(title);
@@ -841,6 +945,11 @@ public class SimulatorGUI extends Application implements ISimulatorUI {
 	}
 
 
+	/**
+	 * Starts the JavaFX program.
+	 *
+	 * @param args not used
+	 */
 	public static void main(String[] args) {
 
 		launch(args);

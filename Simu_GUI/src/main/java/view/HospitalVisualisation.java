@@ -6,30 +6,48 @@ import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import simu.model.HospitalStatus;
 
-// Draws the hospital: four service points, their queues and the patient routes
+/**
+ * Draws the hospital: the five service points, their queues and the patient routes.
+ * Green circles are busy service points, grey circles are free and the small
+ * squares are waiting patients.
+ */
 public class HospitalVisualisation extends Canvas implements IVisualisation {
 
+    /** Used for drawing on the canvas */
     private GraphicsContext gc;
 
-    // Names of the service points (same order as in MyEngine)
+    /** Names of the service points (same order as in MyEngine) */
     private static final String[] NAMES = {
             "Registration", "Triage", "Emergency", "Non-emergency", "Lab"
     };
 
-    // Centre point of each service point circle
+    /** X coordinate of the centre of each service point circle */
     private static final int[] X = {140, 310, 510, 510, 650};
+
+    /** Y coordinate of the centre of each service point circle */
     private static final int[] Y = {220, 220, 110, 330, 220};
 
+    /** Size (radius) of the service point circles */
     private static final int RADIUS = 32;
-    private static final int MAX_SQUARES = 6;	// how many waiting patients are drawn
 
+    /** How many waiting patients are drawn as squares */
+    private static final int MAX_SQUARES = 6;
+
+    /**
+     * Creates the drawing and draws the empty hospital.
+     *
+     * @param w width of the drawing
+     * @param h height of the drawing
+     */
     public HospitalVisualisation(int w, int h) {
         super(w, h);
         gc = this.getGraphicsContext2D();
         clearDisplay();
     }
 
-    // Draws the empty hospital
+    /**
+     * Draws the empty hospital.
+     */
     @Override
     public void clearDisplay() {
         drawBackground();
@@ -38,14 +56,20 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         }
     }
 
-    // Shows a new patient arriving (a red dot at the entrance)
+    /**
+     * Shows a new patient arriving (a red dot at the entrance).
+     */
     @Override
     public void newCustomer() {
         gc.setFill(Color.RED);
         gc.fillOval(15, Y[0] - 6, 12, 12);
     }
 
-    // Draws the latest state of the hospital
+    /**
+     * Draws the latest state of the hospital.
+     *
+     * @param status the latest numbers of the hospital
+     */
     public void drawHospital(HospitalStatus status) {
         int[] waiting = status.getWaitingCounts();
         int[] serving = status.getCurrentPatientIds();
@@ -64,7 +88,9 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
                 + "   In hospital: " + status.getPatientsStillInHospital(), 10, 20);
     }
 
-    // Background, arrows and texts that do not change
+    /**
+     * Draws the background, lines and texts that do not change.
+     */
     private void drawBackground() {
         gc.setFill(Color.WHITE);
         gc.fillRect(0, 0, getWidth(), getHeight());
@@ -114,7 +140,9 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         drawLegend();
     }
 
-    // Explains the colours at the bottom of the drawing
+    /**
+     * Explains the colours at the bottom of the drawing.
+     */
     private void drawLegend() {
         double y = getHeight() - 25;
 
@@ -148,7 +176,13 @@ public class HospitalVisualisation extends Canvas implements IVisualisation {
         gc.fillText("Waiting emergency patient", 316, y + 2);
     }
 
-    // Draws one service point: circle, patient in service and waiting patients
+    /**
+     * Draws one service point: circle, patient in service and waiting patients.
+     *
+     * @param i number of the service point (0 - 4)
+     * @param waiting how many patients are waiting
+     * @param patientId number of the patient being served, 0 if the point is free
+     */
     private void drawServicePoint(int i, int waiting, int patientId) {
 
         // green = serving a patient, grey = free
